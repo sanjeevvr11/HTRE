@@ -5,7 +5,7 @@ import htre.model.EditType;
 import htre.model.LineResult;
 import java.util.List;
 
-/** What a run did. The pipeline counts "in" when it reads and "out" when it writes, so a lost claim would show. */
+/** What a run did. "In" comes from the input text and "out" from the written results, so a lost line would show. */
 public final class RunCounts {
 
     long claimsIn;

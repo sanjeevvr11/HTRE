@@ -34,6 +34,19 @@ public final class Hcpcs {
         return packed;
     }
 
+    /** Like {@link #tryEncode(String)}, for the five ASCII characters at {@code start}. */
+    public static int tryEncode(byte[] text, int start) {
+        int packed = 0;
+        for (int i = start; i < start + LENGTH; i++) {
+            int digit = digit((char) (text[i] & 0xFF));
+            if (digit < 0) {
+                return -1;
+            }
+            packed = packed * RADIX + digit;
+        }
+        return packed;
+    }
+
     public static String decode(int packed) {
         char[] code = new char[LENGTH];
         for (int i = LENGTH - 1; i >= 0; i--) {

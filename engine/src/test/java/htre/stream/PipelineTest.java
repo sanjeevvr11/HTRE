@@ -12,10 +12,9 @@ import htre.model.Quarter;
 import htre.store.TableSet;
 import htre.store.VersionRegistry;
 import htre.tables.RawTables;
-import java.io.BufferedReader;
+import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
-import java.io.StringReader;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -52,7 +51,7 @@ class PipelineTest {
         for (int i = 0; i < count; i++) {
             text.append(CLAIM.formatted(i));
         }
-        return new ClaimReader(new BufferedReader(new StringReader(text.toString())), "test");
+        return new ClaimReader(new ByteArrayInputStream(text.toString().getBytes(UTF_8)), "test", 5_000);
     }
 
     @Test
@@ -78,6 +77,23 @@ class PipelineTest {
         assertThat(counts.ptpEdits()).isEqualTo(CLAIMS);
         assertThat(counts.mueEdits()).isZero();
         assertThat(counts.bypasses()).isEqualTo(CLAIMS);
+    }
+
+    @Test
+    void theChecksAloneFindTheSame() throws IOException {
+        Pipeline pipeline = new Pipeline(processor, () -> registry, 4);
+        RunCounts whole = pipeline.run(claims(1000), new ByteArrayOutputStream());
+        RunCounts checks = pipeline.checkOnly(Pipeline.readAll(claims(1000)));
+        assertThat(checks).usingRecursiveComparison().isEqualTo(whole);
+    }
+
+    @Test
+    void badInputStopsTheRunWithItsRow() {
+        String text = ClaimReader.HEADER + "\n" + CLAIM.formatted(1) + "C2\toops\n";
+        assertThatThrownBy(() -> new Pipeline(processor, () -> registry, 2).run(
+                new ClaimReader(new ByteArrayInputStream(text.getBytes(UTF_8)), "test", 50),
+                new ByteArrayOutputStream()))
+                .isInstanceOf(ClaimFormatException.class).hasMessage("test:7: expected 10 columns, found 2");
     }
 
     @Test

@@ -2,119 +2,130 @@ package htre.stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
-import htre.model.Claim;
-import htre.model.ClaimLine;
-import htre.model.ClaimType;
-import htre.model.Hcpcs;
-import htre.model.Modifiers;
-import java.io.BufferedReader;
+import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
-import java.math.BigDecimal;
+import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.time.DateTimeException;
-import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.Arrays;
 
-/** Reads the tab-separated claim files that tools/gen_claims.py writes, one claim at a time. */
+/**
+ * Cuts the tab-separated claim files that tools/gen_claims.py writes into chunks of whole claims. Only this part must
+ * run on one thread, so it does as little as possible.
+ */
 public final class ClaimReader implements Closeable {
 
     static final String HEADER = String.join("\t", "claim_id", "line_no", "bene_id", "provider_id", "claim_type",
             "dos", "hcpcs", "modifiers", "units", "paid_amount");
-    private static final int COLUMNS = 10;
+    private static final int CHUNK_BYTES = 1 << 18;
 
-    private final BufferedReader in;
+    private final InputStream in;
     private final String source;
-    private int lineNumber = 1;
-    /** The first row of the next claim, already read. */
-    private String[] pending;
+    private final int chunkBytes;
+    private long nextRow = 2;
+    /** The start of the next chunk, already read. */
+    private byte[] pending = new byte[0];
 
     public ClaimReader(Path file) throws IOException {
-        this(Files.newBufferedReader(file, UTF_8), file.toString());
+        this(Files.newInputStream(file), file.toString(), CHUNK_BYTES);
     }
 
-    ClaimReader(BufferedReader in, String source) throws IOException {
+    ClaimReader(InputStream in, String source, int chunkBytes) throws IOException {
         this.in = in;
         this.source = source;
-        String header = in.readLine();
-        if (!HEADER.equals(header)) {
+        this.chunkBytes = chunkBytes;
+        if (!HEADER.equals(readHeader())) {
             in.close();
             throw new ClaimFormatException(source + ": the first line must be the header " + HEADER);
         }
-        pending = readRow();
     }
 
-    /** @return the next claim, or null at the end of the file */
-    public Claim next() throws IOException {
-        if (pending == null) {
-            return null;
+    /** Reads the first line. A file without the right header is not read to its end. */
+    private String readHeader() throws IOException {
+        ByteArrayOutputStream line = new ByteArrayOutputStream();
+        byte[] block = in.readNBytes(HEADER.length() + 2);
+        int end = 0;
+        while (end < block.length && block[end] != '\n') {
+            line.write(block[end++]);
         }
-        String[] first = pending;
-        ClaimType type = claimType(first[4]);
-        List<ClaimLine> lines = new ArrayList<>();
-        do {
-            if (!pending[2].equals(first[2]) || !pending[4].equals(first[4])) {
-                throw error("claim " + first[0] + " has more than one beneficiary or claim type");
+        pending = Arrays.copyOfRange(block, Math.min(end + 1, block.length), block.length);
+        return line.toString(UTF_8).stripTrailing();
+    }
+
+    /** @return the next chunk, or null at the end of the file. Its claims are never continued in another chunk */
+    ClaimChunk next() throws IOException {
+        byte[] bytes = Arrays.copyOf(pending, pending.length + chunkBytes);
+        int length = pending.length;
+        while (true) {
+            length += in.readNBytes(bytes, length, bytes.length - length);
+            if (length < bytes.length) {
+                pending = new byte[0];
+                return length == 0 ? null : chunk(bytes, length);
             }
-            ClaimLine line = line(pending);
-            if (!lines.isEmpty() && line.lineNo() <= lines.getLast().lineNo()) {
-                throw error("line numbers of claim " + first[0] + " must increase");
+            int end = startOfLastClaim(bytes, length);
+            if (end > 0) {
+                pending = Arrays.copyOfRange(bytes, end, length);
+                return chunk(bytes, end);
             }
-            lines.add(line);
-            pending = readRow();
-        } while (pending != null && pending[0].equals(first[0]));
-        return new Claim(first[0], first[2], type, lines);
-    }
-
-    private String[] readRow() throws IOException {
-        String text = in.readLine();
-        if (text == null) {
-            return null;
-        }
-        lineNumber++;
-        String[] fields = text.split("\t", -1);
-        if (fields.length != COLUMNS) {
-            throw error("expected " + COLUMNS + " columns, found " + fields.length);
-        }
-        if (fields[0].isEmpty() || fields[2].isEmpty() || fields[3].isEmpty()) {
-            throw error("claim_id, bene_id and provider_id must not be empty");
-        }
-        return fields;
-    }
-
-    private ClaimLine line(String[] fields) throws ClaimFormatException {
-        try {
-            int lineNo = positive("line_no", fields[1]);
-            int units = positive("units", fields[8]);
-            return new ClaimLine(lineNo, fields[3], (int) LocalDate.parse(fields[5]).toEpochDay(),
-                    Hcpcs.encode(fields[6]), Modifiers.parse(fields[7]), units,
-                    new BigDecimal(fields[9]).movePointRight(2).longValueExact());
-        } catch (IllegalArgumentException | DateTimeException | ArithmeticException e) {
-            throw error(e.getMessage());
+            bytes = Arrays.copyOf(bytes, bytes.length * 2); // One claim fills the chunk, so read more of it.
         }
     }
 
-    private ClaimType claimType(String text) throws ClaimFormatException {
-        for (ClaimType type : ClaimType.values()) {
-            if (type.name().equals(text)) {
-                return type;
+    private ClaimChunk chunk(byte[] bytes, int length) {
+        int rows = 0;
+        for (int i = 0; i < length; i++) {
+            if (bytes[i] == '\n') {
+                rows++;
             }
         }
-        throw error("claim_type must be PRA or OPH, not '" + text + "'");
-    }
-
-    private static int positive(String column, String text) {
-        int value = Integer.parseInt(text);
-        if (value < 1) {
-            throw new IllegalArgumentException(column + " must be 1 or more, not " + text);
+        if (bytes[length - 1] != '\n') {
+            rows++;
         }
-        return value;
+        ClaimChunk chunk = new ClaimChunk(bytes, length, nextRow, rows, source);
+        nextRow += rows;
+        return chunk;
     }
 
-    private ClaimFormatException error(String message) {
-        return new ClaimFormatException(source + ":" + lineNumber + ": " + message);
+    /**
+     * Where the claim of the last complete row starts. The claim may go on after these bytes.
+     *
+     * @return 0 if there is no earlier claim
+     */
+    private static int startOfLastClaim(byte[] bytes, int length) {
+        int end = startOfRow(bytes, length);
+        if (end == 0) {
+            return 0;
+        }
+        int start = startOfRow(bytes, end - 1);
+        while (start > 0) {
+            int previous = startOfRow(bytes, start - 1);
+            if (!sameClaim(bytes, previous, start)) {
+                break;
+            }
+            start = previous;
+        }
+        return start;
+    }
+
+    /** The start of the row that contains the byte before {@code end}. */
+    private static int startOfRow(byte[] bytes, int end) {
+        int i = end;
+        while (i > 0 && bytes[i - 1] != '\n') {
+            i--;
+        }
+        return i;
+    }
+
+    private static boolean sameClaim(byte[] bytes, int row, int otherRow) {
+        for (int i = 0; ; i++) {
+            if (bytes[row + i] != bytes[otherRow + i]) {
+                return false;
+            }
+            if (bytes[row + i] == '\t' || bytes[row + i] == '\n') {
+                return true;
+            }
+        }
     }
 
     @Override
