@@ -13,6 +13,8 @@ Checked against CMS documents on 2026-12-23. "Status" says what the source suppo
 | A-07 | The same anatomic modifier on both codes does not bypass an edit by itself | **New rule from CMS**, not in CLAUDE.md section 3.2 | `ptp.same_anatomic_modifier_blocks_bypass` |
 | A-08 | 59 and X{EPSU} are ignored on E&M codes and 77427 | **New rule from CMS**, not in CLAUDE.md section 3.2 | `ptp.ignore_59_x_on_em` |
 | A-09 | A quarter's PTP table needs only the edits that can apply in that quarter | Follows from CLAUDE.md section 3.4 | No |
+| A-10 | If several lines have the column 1 code, one of them without a bypass is enough to fire the edit | Our reading, CMS does not say | No |
+| A-11 | PTP and MUE are checked independently, so a line denied by a PTP edit still counts its units for the MUE | Our reading, CMS does not say | No |
 
 ## A-01: pairs are matched inside one claim
 
@@ -74,14 +76,15 @@ This changes the original rule in CLAUDE.md, which was `dos < deletion_date`.
   same NCCI PTP-associated anatomic modifier, the edit will not be bypassed unless an additional NCCI PTP-associated
   modifier is appended to 1 of the codes".
 - **Example:** LT on both codes still fires. LT on one and RT on the other, or LT on both plus 59 on one, is bypassed.
-- **Status:** the default is on, because CMS states it plainly. The engine gets this rule in Phase 3.
+- **Status:** the default is on, because CMS states it plainly.
 
 ## A-08: 59 and X{EPSU} on E&M codes
 
 - **Source:** the same section says 59, XE, XP, XS and XU "shall not be used" with 77427 or Evaluation & Management
   services, and that the contractor "must process the claim as if the modifier were not present".
 - **Our reading:** E&M means CPT 99202 to 99499. CMS does not give a code range there, so this range is our choice.
-- **Status:** the default is on. The engine gets this rule in Phase 3.
+- **Status:** the default is on.
+- **Per line:** the modifiers are dropped only on the E&M or 77427 line. 59 on the other code of the pair still bypasses the edit.
 
 ## A-09: rows left out of the PTP snapshots
 
@@ -90,6 +93,20 @@ This changes the original rule in CLAUDE.md, which was `dos < deletion_date`.
 - **What is dropped:** those rows, and rows with modifier indicator 9 (A-03). A row deleted on a day inside the quarter is kept, whatever
   `ptp.deletion_date_inclusive` says.
 - **Effect:** results are the same, with less memory. The trace cannot say "this pair had an edit, but it was deleted in 2019".
+
+## A-10: several lines with the column 1 code
+
+- **Question:** the column 1 code is on two lines, one with a bypassing modifier and one without. Does the edit fire on the column 2 line?
+- **Our choice:** yes. The column 2 line is compared with each column 1 line, and it is flagged if any of those pairs is not bypassed.
+- **Reason:** take RT and LT lines of the column 1 code, and an RT line of the column 2 code. The LT line would bypass the edit, but the two services on the
+  right side still overlap, which is what the edit is about (A-07).
+- **Each column 2 line is judged alone,** by its own modifiers. The same rule is reported once per line.
+
+## A-11: PTP and MUE do not affect each other
+
+- **Our choice:** both checks see every line as billed. A line can have a PTP edit and an MUE edit at once.
+- **Reason:** the engine reports flags, not payments, so no line is removed before the next check. This also keeps the result independent
+  of the order of the checks.
 
 [faq]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-faq-library
 [ch1]: https://www.cms.gov/files/document/01-chapter1-ncci-medicare-policy-manual-2026-final.pdf
