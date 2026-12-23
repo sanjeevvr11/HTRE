@@ -154,8 +154,8 @@ paid_amount (decimal, for impact $)
 - An edit fires when both the Column 1 and Column 2 codes appear for the **same beneficiary + same provider +
   same date of service**. In our data that's the same claim and DOS (assumption A-01).
 - **The Column 2 line is the one flagged/denied.**
-- Date check: applies if `effective_date <= dos` and (`deletion_date == *` or `dos < deletion_date`).
-  The deletion-date boundary is assumption A-02. Verify against CMS "How to Use the NCCI Tools" (MLN901346) in Phase 0.
+- Date check: applies if `effective_date <= dos` and (`deletion_date == *` or `dos <= deletion_date`).
+  The deletion date is the last active day (A-02, changed in Phase 0 from `<` because the CMS files show it).
 - Modifier indicator:
   - `0` → never bypassable. Fires even with 59/X-modifiers.
   - `1` → bypassable if an **NCCI-associated modifier** is on the pair (see below).
@@ -164,6 +164,8 @@ paid_amount (decimal, for impact $)
   anatomic `E1–E4, FA, F1–F9, TA, T1–T9, LT, RT, LC, LD, RC, LM, RI`;
   global surgery `24, 25, 57, 58, 78, 79`; other `27, 59, 91, XE, XS, XP, XU`.
 - Which code must carry the modifier: default **either code of the pair** (assumption A-04, configurable `column2_only | either`).
+- The same anatomic modifier on both codes does not bypass the edit unless one code also has another NCCI modifier (A-07, added in Phase 0).
+- `59, XE, XP, XS, XU` are ignored on E&M codes (99202–99499) and 77427 (A-08, added in Phase 0).
 - A bypassed edit is **not** a fired edit, but it is recorded in the trace with the reason.
 
 ### 3.3 MUE (Medically Unlikely Edits)
@@ -395,5 +397,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **0, in progress** (approved 2026-12-23)
-- Phase 1 needs its own approval
+- Phase: **0, done** (2026-12-23). Report: `docs/phases/PHASE-0.md`
+- Waiting for: my approval to start Phase 1
