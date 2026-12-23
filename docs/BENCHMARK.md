@@ -1,0 +1,64 @@
+# Benchmark
+
+**1,000,002 claim lines take 1.2 s end to end on the first run, and about 0.5 s once Java has warmed up.** The limit is 60 s. This is our 4-core
+cloud container. The run on the team laptop is still to be added below.
+
+## What is measured
+
+`htre bench` runs the same code as `htre run` and always does the real PTP and MUE checks.
+
+| Number | Includes | Leaves out |
+|---|---|---|
+| End to end | Reading and parsing the file, checking every line, writing every JSON result to disk | Loading the tables |
+| Since the program started | All of that for the first run, plus Java startup and loading the tables | Nothing |
+| Checks only | PTP and MUE checks on claims already in memory. Results are counted | Reading, parsing and writing |
+
+It also stops with an error if a run loses a line or writes different results than the first run.
+
+## Results on 2026-12-23
+
+- **Machine:** cloud container, Intel Xeon at 2.10 GHz, 4 logical cores, Linux, Java 21, 3.6 GB heap
+- **Input:** `claims_1m.tsv`, 75.1 MB, 1,000,002 lines in 414,143 claims, with 2026Q1 to 2026Q4 loaded (16 tables)
+- **Found:** 82,417 PTP edits, 114,237 MUE edits and 15,981 bypasses
+
+| 4 threads, 7 runs | First run | Median | Median lines per second |
+|---|---:|---:|---:|
+| End to end | 1.22 s | 0.48 s | 2.07 million |
+| Checks only | 0.21 s | 0.17 s | 5.73 million |
+
+From program start to the last result of the first run: 2.75 s, of which 1.20 s is loading the tables.
+
+| Threads (5 runs each) | End to end, median | Checks only, median |
+|---:|---:|---:|
+| 1 | 1.49 s | 0.74 s |
+| 2 | 0.77 s | 0.38 s |
+| 3 | 0.51 s | 0.27 s |
+| 4 | 0.43 s | 0.17 s |
+| 8 | 0.52 s | 0.20 s |
+
+One thread per core is best, which is the default (`threads: 0` in `config/engine.yaml`). Times vary by about 10 to 20% between runs.
+Memory is not a limit: a 1 GB heap gives the same speed.
+
+**Laptop:** not measured yet.
+
+## What made it faster
+
+| `htre run`, first run, 4 threads | Time |
+|---|---:|
+| Before (Phase 3) | 2.0 to 2.1 s |
+| After | 1.4 to 1.5 s |
+
+- **Parsing moved to the worker threads.** Before, one thread split every row into strings and the others waited for it. Now that thread only cuts the file into chunks
+  of whole claims.
+- **Rows are parsed from bytes,** without a string per column.
+- **Same results:** the output for `claims_1m` is byte-identical before and after, with four quarters (SHA-256 `b97621a9…`) and with five quarters and the trace.
+
+Profiling now shows the PTP table lookup as the largest part, about a third of the time. We stopped there: more speed would need more complex code and the target is
+already met many times over. The engine still creates small objects per line. Avoiding them was in the plan, but they are not where the time goes.
+
+## Run it again
+
+```bash
+(cd engine && ./gradlew installDist)
+engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
+```

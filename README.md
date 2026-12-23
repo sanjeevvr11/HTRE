@@ -59,6 +59,14 @@ engine/build/install/htre/bin/htre run --in data/claims/claims_1m.tsv --out data
 Each claim line gives one JSON result, in input order, with the rule and table version of every edit. Add `--trace` to see why each matching rule
 fired or not. `--quarters 2026Q1,2026Q2` picks other table versions than `preload_quarters` in `config/engine.yaml`.
 
+## Benchmark
+
+```bash
+engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
+```
+
+1M lines take about 0.5 s end to end on 4 cloud cores, and 1.2 s on the first run. See [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
 ## Accuracy
 
 ```bash
