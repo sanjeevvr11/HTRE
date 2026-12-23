@@ -46,8 +46,9 @@ def problems(lines: pl.DataFrame) -> list[str]:
     bad_dates = lines["dos"].str.to_date("%Y-%m-%d", strict=False).null_count()
     if bad_dates:
         found.append(f"{bad_dates} lines with a date that does not exist")
-    if lines.select("claim_id", "line_no").is_duplicated().any():
-        found.append("a claim has the same line number twice")
+    number = pl.col("line_no").cast(pl.Int64, strict=False)
+    if lines.select((number.diff() <= 0) & (pl.col("claim_id") == pl.col("claim_id").shift())).to_series().any():
+        found.append("the line numbers of a claim do not increase")
     blocks = lines["claim_id"].rle_id().max()
     if blocks is not None and blocks + 1 != lines["claim_id"].n_unique():
         found.append("the lines of a claim are not next to each other")

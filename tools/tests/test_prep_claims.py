@@ -174,7 +174,7 @@ def test_problems_are_found():
         return claims_format.problems(pl.DataFrame([good | c for c in changes]))
 
     assert check({}, {"line_no": "2", "modifiers": ""}) == []
-    assert "same line number" in check({}, {})[0]
+    assert "do not increase" in check({}, {})[0]
     assert "next to each other" in check({}, {"claim_id": "2"}, {"line_no": "2"})[0]
     assert "more than one" in check({}, {"line_no": "2", "bene_id": "C"})[0]
     assert "does not exist" in check({"dos": "2026-02-30"})[0]
