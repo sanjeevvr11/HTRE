@@ -1,0 +1,31 @@
+# Data: never commit CMS files or generated claims
+data/**
+!data/
+!data/*/
+!data/*/.gitkeep
+!data/SOURCES.md
+*.zip
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Java / Gradle
+.gradle/
+build/
+bin/
+*.class
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Editors / OS
+.idea/
+.vscode/
+*.iml
+.DS_Store
