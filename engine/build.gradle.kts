@@ -10,6 +10,9 @@ repositories {
 }
 
 dependencies {
+    implementation("it.unimi.dsi:fastutil:8.5.19")
+    implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1")
+
     testImplementation(platform("org.junit:junit-bom:5.14.5"))
     testImplementation("org.junit.jupiter:junit-jupiter")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
@@ -24,6 +27,11 @@ java {
 
 application {
     mainClass = "htre.cli.Main"
+}
+
+// Paths such as data/raw are relative to the repo root, also under "./gradlew run".
+tasks.named<JavaExec>("run") {
+    workingDir = rootDir.parentFile
 }
 
 tasks.withType<JavaCompile>().configureEach {
