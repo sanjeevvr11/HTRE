@@ -12,6 +12,7 @@ Checked against CMS documents on 2026-12-23. "Status" says what the source suppo
 | A-06 | The date of service is the claim from-date | Confirmed as the only choice SynPUF allows | No |
 | A-07 | The same anatomic modifier on both codes does not bypass an edit by itself | **New rule from CMS**, not in CLAUDE.md section 3.2 | `ptp.same_anatomic_modifier_blocks_bypass` |
 | A-08 | 59 and X{EPSU} are ignored on E&M codes and 77427 | **New rule from CMS**, not in CLAUDE.md section 3.2 | `ptp.ignore_59_x_on_em` |
+| A-09 | A quarter's PTP table needs only the edits that can apply in that quarter | Follows from CLAUDE.md section 3.4 | No |
 
 ## A-01: pairs are matched inside one claim
 
@@ -81,6 +82,14 @@ This changes the original rule in CLAUDE.md, which was `dos < deletion_date`.
   services, and that the contractor "must process the claim as if the modifier were not present".
 - **Our reading:** E&M means CPT 99202 to 99499. CMS does not give a code range there, so this range is our choice.
 - **Status:** the default is on. The engine gets this rule in Phase 3.
+
+## A-09: rows left out of the PTP snapshots
+
+- **Reason:** a claim line only ever uses the table of the quarter that contains its date of service. A row that was deleted before that
+  quarter, or starts after it, can never fire there. About 30% of the PRA rows are like this.
+- **What is dropped:** those rows, and rows with modifier indicator 9 (A-03). A row deleted on a day inside the quarter is kept, whatever
+  `ptp.deletion_date_inclusive` says.
+- **Effect:** results are the same, with less memory. The trace cannot say "this pair had an edit, but it was deleted in 2019".
 
 [faq]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-faq-library
 [ch1]: https://www.cms.gov/files/document/01-chapter1-ncci-medicare-policy-manual-2026-final.pdf

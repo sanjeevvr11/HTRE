@@ -24,6 +24,21 @@ On Windows, use WSL, or `.venv\Scripts\python` in place of `.venv/bin/python` an
 
 The PTP files need you to accept the AMA CPT license. [docs/DATA.md](docs/DATA.md) explains this and describes every file.
 
+## Tables
+
+Turn the CMS files into fast binary snapshots, then see what is loaded. Run these from the repo root:
+
+```bash
+(cd engine && ./gradlew installDist)
+engine/build/install/htre/bin/htre tables build
+engine/build/install/htre/bin/htre tables info
+```
+
+On Windows without WSL, use `engine\build\install\htre\bin\htre.bat`.
+
+To try it without the CMS files, use the small synthetic tables: add `--raw testdata/mini_tables --tables /tmp/mini` to `build`
+and `--tables /tmp/mini` to `info`.
+
 ## Tests
 
 ```bash

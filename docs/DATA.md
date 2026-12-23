@@ -49,14 +49,14 @@ Row counts match the numbers on the CMS page for 2026Q4 and 2027Q1. "Active" mea
 | OPH 2026Q4 | 1,868,882 | 1,406,699 | 79,036 |
 | OPH 2027Q1 | 1,871,935 | 1,401,233 | 79,054 |
 
-What this means for the parser and lookup in Phase 1:
+What this means for the parser and lookup:
 
 - **A pair can have several rows** for different periods, so a pair is not a unique key. Even pair plus effective date repeats:
   261 times in PRA 2027Q1 and 5,992 times in OPH 2027Q1.
 - **Periods never overlap** once indicator 9 rows are removed, so at most one row applies on any date.
 - **Deletion dates are the last active day** (A-02).
 - **Edits start and end only at quarter edges** in these files. Within one quarter, the set of active edits is constant, so a snapshot
-  could keep only the rows active in its quarter, about 1.7 million for PRA instead of 2.6 million.
+  keeps only the rows active in its quarter, about 1.7 million for PRA instead of 2.6 million.
 
 ## NCCI MUE files
 
@@ -90,6 +90,22 @@ Row counts. "Changed" compares each quarter with the one before it.
 
 Only 41 or 42 codes per table are MAI 1, so natural line-edit hits will be rare. Phase 2 must inject them on purpose.
 Many codes have an MUE value of 0, which fires on any unit.
+
+## Table snapshots
+
+`htre tables build` turns the raw PTP and MUE files into one binary file per version in `data/tables/`, such as
+`PTP-PRA-2026Q1.bin`. The engine reads only these. The byte layout is described in
+`engine/src/main/java/htre/tables/Snapshots.java`, and each file ends with a checksum.
+
+- **Rows left out:** PTP rows with modifier indicator 9 (A-03), and rows whose dates miss the quarter (A-09). The build prints
+  how many of each. "Kept" equals the "Active" column in the PTP table above for all ten tables.
+- **Dates stay on every row,** so the lookup still checks the effective and deletion date.
+- **Bad input stops the build.** A malformed row, a missing `f1` to `f4` part, a code listed twice in an MUE file, two PTP rows
+  active for one pair on the same day, or a CMS file in the wrong quarter's folder is an error, never skipped.
+- **Check on 2026-12-23:** a separate Python script read the raw files and the snapshots of all 20 tables and compared every row and
+  column. There were no differences.
+
+All 20 snapshots take about 286 MB on disk and 666 MB in memory.
 
 ## Quarterly change lists
 
