@@ -253,7 +253,8 @@ htre/
 ├─ tools/                       # Python
 │  ├─ requirements.txt
 │  ├─ download.py
-│  ├─ prep_tables.py            # optional: normalize raw CMS txt → clean TSV
+│  ├─ cms_tables.py             # reads raw CMS tables in Python, separate from the Java parser
+│  ├─ claims_format.py          # claim file format and schema check
 │  ├─ prep_claims.py            # SynPUF → normalized claim lines + synthetic fields + manifest
 │  ├─ gen_claims.py             # scale to 1M+ lines
 │  ├─ oracle.py                 # independent reference implementation (slow, simple)
@@ -397,5 +398,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **2 and 3, in progress** (approved together, 2026-12-23)
-- Last report: `docs/phases/PHASE-1.md`
+- Phase: **2 done, 3 in progress** (approved together, 2026-12-23)
+- Last report: `docs/phases/PHASE-2.md`

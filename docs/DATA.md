@@ -88,7 +88,7 @@ Row counts. "Changed" compares each quarter with the one before it.
 | OPH 2026Q4 | 15,162 | 42 / 6,148 / 8,972 | 1,392 | 51 | 1 | 32 | 0 |
 | OPH 2027Q1 | 15,225 | 42 / 6,188 / 8,995 | 1,391 | 143 | 80 | 9 | 10 |
 
-Only 41 or 42 codes per table are MAI 1, so natural line-edit hits will be rare. Phase 2 must inject them on purpose.
+Only 41 or 42 codes per table are MAI 1, so natural line-edit hits will be rare. Phase 2 injects them on purpose.
 Many codes have an MUE value of 0, which fires on any unit.
 
 ## Table snapshots
@@ -140,15 +140,85 @@ header row. Dates are `YYYYMMDD`.
 
 **Outpatient columns we use:** `DESYNPUF_ID`, `CLM_ID`, `SEGMENT`, `CLM_FROM_DT`, `PRVDR_NUM`, `CLM_PMT_AMT`, `HCPCS_CD_1..45`.
 
-Things Phase 2 must handle in the Outpatient file:
+Things to know about the Outpatient file:
 
 - **Segment 2 rows:** 11,253 rows continue another claim row and have no dates. 10,975 share their `CLM_ID` with a segment 1
-  row; 278 do not, so those have no date at all and must be dropped.
+  row; 278 do not, so those have no date at all and are dropped.
 - **Provider mismatch:** only 3,320 of those segment 2 rows have the same `PRVDR_NUM` as segment 1. Use segment 1's provider.
-- **Bad codes:** 169 values, such as `0851` and `01`, are not five characters. Drop them.
+- **Bad codes:** 169 values, such as `0851` and `01`, are not five characters. They are dropped.
 - **Dates before 2008:** 312 claims start in December 2007. With the offset they fall in 2025, which has no loaded table.
 - **Payment:** the amount is for the whole claim, not for each line.
 - **Repeated codes:** 330,124 claim and code combinations have more than one line. This gives natural cases for MAI 2 and 3 sums.
+
+## Claim files
+
+`tools/prep_claims.py` turns SynPUF into a pool of about 1.58 million claim lines. `tools/gen_claims.py` writes the engine's input
+from it: `claims_small` (10,000 lines) and `claims_1m` (1,000,002 lines), each with a manifest. Every number below is a setting in
+`config/dataprep.yaml`. The same seed gives byte-identical files, checked by running both scripts twice and comparing SHA-256.
+
+**Format:** tab-separated with a header row, one row per claim line, the lines of a claim next to each other. Columns are those of CLAUDE.md
+section 3.1. Modifiers are joined with commas. `gen_claims.py` reads each file back and checks it against this schema.
+
+### From SynPUF to lines
+
+| Field | PRA (Carrier) | OPH (Outpatient) |
+|---|---|---|
+| `claim_id`, `bene_id` | `CLM_ID`, `DESYNPUF_ID` | Same |
+| `line_no` | Position in the claim, 1 to 13. Empty positions leave gaps | Position 1 to 45, plus 45 for segment 2 |
+| `provider_id` | The line's NPI, or `UNKNOWN` where it is empty (0.2% of lines) | `PRVDR_NUM` of segment 1 |
+| `dos` | `CLM_FROM_DT` + 18 years | Same |
+| `paid_amount` | The line's payment | The claim payment split evenly, to the cent |
+
+Lines without a valid five-character code are dropped, and so are segment 2 rows without a segment 1.
+
+### Which claims are taken
+
+Whole claims are picked at random until each date group has its share of 1.5 million lines. Injections then add about 78,000 lines.
+
+| Mapped date | Share | Result |
+|---|---:|---|
+| 2026Q1 to 2026Q4 | 90% | Checked against the preloaded tables |
+| 2027Q1 | 8% | `NO_TABLE_VERSION` until the hot reload |
+| Any other date | 2% | Always `NO_TABLE_VERSION` |
+
+The pool is shuffled, so every prefix has about this mix, and `claims_small` is the start of `claims_1m`. About 71% of the lines are PRA and
+29% are OPH, as in SynPUF. A file larger than the pool repeats it with new claim IDs (`-2`, `-3`).
+
+### Synthetic fields
+
+- **Units:** 1, or more on 30% of the lines whose code allows it. Then 2, with a 50% chance of each further unit, up to 20. Background units never
+  exceed the code's MUE value, unless that value is 0. So a single line goes over its limit only by injection or a value of 0. Repeated
+  codes in SynPUF can still add up to more than the limit.
+- **Modifiers:** on 12% of the original lines. Half are NCCI-associated and half are not (26, TC, 76, GC, QW, KX). One in ten of these lines has two.
+  They are random, so they do not have to make clinical sense.
+
+### Injected edits
+
+About 4% of the claims in the five quarters get a real PTP pair and 3% get an MUE case, added as new lines with the claim's first provider. PTP pairs are
+drawn from edits active on that date whose two codes both occur in the claims. A claim gets at most one injection, and never a code that it already had,
+so the expected outcome is certain. Injected lines are paid a random $10 to $200.
+
+| PTP case | Expected | | MUE case | Expected |
+|---|---|---|---|---|
+| Indicator 0, no modifier | Edit | | MAI 1, units at the value | No edit |
+| Indicator 0, with 59 | Edit | | MAI 1, one over | Edit |
+| Indicator 1, no modifier | Edit | | MAI 1, two lines at the value | No edit |
+| Indicator 1, with 26 | Edit | | MAI 2/3, units at the value | No edit |
+| Indicator 1, LT on both codes (A-07) | Edit | | MAI 2/3, one over | Edit |
+| Indicator 1, LT and RT | Bypass | | MAI 2/3, two lines adding up to the value | No edit |
+| Indicator 1, 91 on column 1 | Bypass | | MAI 2/3, two lines adding up to one over | Edit, both lines |
+| Indicator 1, 91 on column 2 | Bypass | | MAI 2/3, value 0 | Edit |
+| Indicator 1, 59 on column 2 | Bypass | | | |
+| Indicator 1, 59 on an E&M code (A-08) | Edit | | | |
+
+Each case has about 2,400 to 2,600 injections in the pool. A manifest record looks like this:
+
+```json
+{"claim_id":"…","claim_type":"PRA","dos":"2026-09-04","table_version":"PTP-PRA-2026Q3","case":"indicator1_no_modifier","rule_id":"PTP:17270:12015","expected":"EDIT","line_nos":[4]}
+```
+
+The manifest covers only the injected rule on those lines. A claim can have other, natural edits too. If the quarter is not loaded, the right result
+is `NO_TABLE_VERSION`. The outcomes assume the default `ptp` settings in `config/engine.yaml`.
 
 [ptp]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-procedure-procedure-ptp-edits
 [mue]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edits-mues

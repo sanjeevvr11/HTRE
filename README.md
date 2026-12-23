@@ -39,6 +39,17 @@ On Windows without WSL, use `engine\build\install\htre\bin\htre.bat`.
 To try it without the CMS files, use the small synthetic tables: add `--raw testdata/mini_tables --tables /tmp/mini` to `build`
 and `--tables /tmp/mini` to `info`.
 
+## Claims
+
+Turn SynPUF into claim files with synthetic units and modifiers and injected edits. This takes about a minute and 3 GB of temporary disk space:
+
+```bash
+.venv/bin/python tools/prep_claims.py
+.venv/bin/python tools/gen_claims.py
+```
+
+The files land in `data/claims/`: `claims_1m.tsv`, `claims_small.tsv`, and a manifest of the injected edits for each.
+
 ## Tests
 
 ```bash
