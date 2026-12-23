@@ -23,7 +23,40 @@ February 29, 2008 has no match in 2026, so those claims (3,943 in Carrier) move 
   `--accept-ama-license`.
 - **Shape:** each quarter and claim type is four zips, `f1` to `f4`, split by code range. CMS lists about 2.6 million practitioner
   rows and 1.9 million hospital rows per quarter. Deleted edits stay in the file with a deletion date.
-- **Layout:** not checked yet, because the files are not downloaded. See "Still to check" below.
+- **Contents:** each zip has the same table as `.txt` and `.xlsx`. We read the text file. Its extension is `.TXT` in some zips.
+
+| Property | Value |
+|---|---|
+| Encoding | ASCII-compatible; read as Latin-1 |
+| Delimiter | Tab, 7 columns, rows end with `\r\n` |
+| Header | 6 lines: copyright, title, then a column header spread over 4 lines |
+| Columns | Column 1, Column 2, prior to 1996 (`*` or empty), effective date, deletion date, modifier indicator, rationale |
+| Dates | `YYYYMMDD`. `*` in the deletion date means none |
+| Modifier indicator | `0`, `1` or `9` |
+
+Row counts match the numbers on the CMS page for 2026Q4 and 2027Q1. "Active" means active on the first day of the quarter.
+
+| Table | Rows | Active | Pairs with more than one row |
+|---|---:|---:|---:|
+| PRA 2026Q1 | 2,627,419 | 1,728,194 | 305,327 |
+| PRA 2026Q2 | 2,631,188 | 1,727,094 | 305,333 |
+| PRA 2026Q3 | 2,633,389 | 1,728,585 | 305,335 |
+| PRA 2026Q4 | 2,637,645 | 1,732,820 | 305,342 |
+| PRA 2027Q1 | 2,641,856 | 1,727,946 | 305,360 |
+| OPH 2026Q1 | 1,858,835 | 1,400,384 | 79,021 |
+| OPH 2026Q2 | 1,862,550 | 1,401,094 | 79,027 |
+| OPH 2026Q3 | 1,864,729 | 1,402,567 | 79,029 |
+| OPH 2026Q4 | 1,868,882 | 1,406,699 | 79,036 |
+| OPH 2027Q1 | 1,871,935 | 1,401,233 | 79,054 |
+
+What this means for the parser and lookup in Phase 1:
+
+- **A pair can have several rows** for different periods, so a pair is not a unique key. Even pair plus effective date repeats:
+  261 times in PRA 2027Q1 and 5,992 times in OPH 2027Q1.
+- **Periods never overlap** once indicator 9 rows are removed, so at most one row applies on any date.
+- **Deletion dates are the last active day** (A-02).
+- **Edits start and end only at quarter edges** in these files. Within one quarter, the set of active edits is constant, so a snapshot
+  could keep only the rows active in its quarter, about 1.7 million for PRA instead of 2.6 million.
 
 ## NCCI MUE files
 
@@ -64,6 +97,13 @@ CMS publishes separate lists of additions, deletions and revisions for 2027Q1, f
 files in UTF-8 with the same AMA preamble. In the PTP lists, the modifier indicator header is a quoted field that
 spans five lines. The `CCMIChgs` files hold changed modifier indicators. We use these lists in Phase 8 to check the release analyzer.
 
+The PTP lists agree exactly with our comparison of the 2026Q4 and 2027Q1 tables:
+
+| | Added | Deleted | Indicator changed |
+|---|---:|---:|---:|
+| PRA | 4,192 | 9,066 | 19 |
+| OPH | 3,034 | 8,500 | 19 |
+
 The MUE lists agree with our comparison of the tables: 143 additions, 80 deletions and 19 revisions (9 values and 10 MAIs).
 
 ## DE-SynPUF Sample 1
@@ -93,10 +133,6 @@ Things Phase 2 must handle in the Outpatient file:
 - **Dates before 2008:** 312 claims start in December 2007. With the offset they fall in 2025, which has no loaded table.
 - **Payment:** the amount is for the whole claim, not for each line.
 - **Repeated codes:** 330,124 claim and code combinations have more than one line. This gives natural cases for MAI 2 and 3 sums.
-
-## Still to check
-
-- PTP file layout and row counts, and what the deletion dates look like (settles A-02).
 
 [ptp]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-procedure-procedure-ptp-edits
 [mue]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-medically-unlikely-edits-mues
