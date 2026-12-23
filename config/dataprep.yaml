@@ -1,0 +1,10 @@
+# Claim preparation settings (used from Phase 2). Reasons are in docs/DATA.md.
+seed: 20261223
+
+# Claim types: PRA = practitioner, OPH = outpatient hospital.
+quarters: [2026Q1, 2026Q2, 2026Q3, 2026Q4, 2027Q1]
+# Loaded live during the hot-reload demo, so it is not preloaded.
+hot_reload_quarter: 2027Q1
+
+# 2008 -> 2026, 2009 -> 2027, 2010 -> 2028. Feb 29, 2008 becomes Feb 28, 2026.
+date_offset_years: 18

@@ -1,0 +1,16 @@
+# Engine settings (used from Phase 1).
+tables_dir: data/tables
+preload_quarters: [2026Q1, 2026Q2, 2026Q3, 2026Q4]
+
+# 0 = one thread per CPU core.
+threads: 0
+
+ptp:
+  # A-04: which code of the pair must carry the NCCI-associated modifier: either | column2_only
+  modifier_scope: either
+  # A-02: whether an edit still applies on its deletion date.
+  deletion_date_inclusive: false
+  # A-07: the same anatomic modifier on both codes does not bypass an edit by itself.
+  same_anatomic_modifier_blocks_bypass: true
+  # A-08: ignore 59, XE, XP, XS and XU on E&M codes and 77427.
+  ignore_59_x_on_em: true
