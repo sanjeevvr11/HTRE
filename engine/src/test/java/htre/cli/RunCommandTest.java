@@ -126,6 +126,22 @@ class RunCommandTest {
     }
 
     @Test
+    void diffPrintsAndWritesTheReport() throws IOException {
+        Path report = folder.resolve("diff.json");
+        assertThat(htre("diff", "--from", "2026Q1", "--to", "2026Q2", "--in", input.toString(), "--out",
+                report.toString(), "--tables", folder.toString(), "--config", "../config/engine.yaml", "--changes",
+                folder.toString())).as(err.toString(UTF_8)).isZero();
+        assertThat(out.toString(UTF_8)).contains("PRA, 2026Q1 to 2026Q2", "PTP pairs: 1 added, 2 deleted, 1 with",
+                "checked as if they were in 2026Q1 and in 2026Q2");
+        JsonNode json = new ObjectMapper().readTree(report.toFile());
+        assertThat(json.at("/diffs/0/changes")).hasSize(8);
+        assertThat(json.at("/diffs/0/counts/MUE_VALUE").asInt()).isEqualTo(1);
+        assertThat(json.at("/replay/claims").asInt()).isEqualTo(2);
+        assertThat(htre("diff", "--from", "2026Q2", "--to", "2026Q1", "--config", "../config/engine.yaml"))
+                .isEqualTo(2);
+    }
+
+    @Test
     void reportsBadInput() throws IOException {
         assertThat(htre("run", "--in", "x")).isEqualTo(2);
         assertThat(run("--threads", "0")).isEqualTo(2);

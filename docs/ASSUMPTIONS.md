@@ -120,6 +120,15 @@ The problem statement does not define these points, so they are our choices.
 - **"Unless modifier 59"** looks at the line that the rule would hit, not at the other line of the pair.
 - **`table_version` is null** for custom edits. Their version is in the rule ID, such as `CUSTOM:R-101@v2`.
 
+## A-13: comparing two quarters
+
+- **What counts as a change:** a pair gains, loses or changes its modifier indicator, or a code gains, loses or changes its MUE value or MAI. A changed rationale
+  text does not count, because it never changes a result.
+- **Which day is compared:** CMS edits start and end only at quarter edges (`docs/DATA.md`), so any day of a quarter gives the same rules.
+- **Replaying claims:** each claim is checked twice, with its dates moved into the older and into the newer quarter. Lines on the same day stay together and
+  lines on different days stay apart. This shows what the new rules would do to the same work, whatever date the claim had.
+- **Paid amounts** are the SynPUF payments of the changed lines. They show the size of the effect and are not a savings estimate.
+
 [faq]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-faq-library
 [ch1]: https://www.cms.gov/files/document/01-chapter1-ncci-medicare-policy-manual-2026-final.pdf
 [m59]: https://www.cms.gov/files/document/mln1783722-proper-use-modifiers-59-xe-xp-xs-xu.pdf

@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Check the engine against every source of expected edits, and print precision and recall for each.
 
-    python tools/accuracy.py                    edge cases, injected claims and the oracle (needs the CMS data)
-    python tools/accuracy.py --edge-cases-only  only the hand-written cases, on a fresh clone without any data
+    python tools/accuracy.py                    everything: edge cases, injected claims and the oracle (needs CMS data)
+    python tools/accuracy.py --edge-cases-only  only what works on a fresh clone without any data
+    python tools/accuracy.py --all-changes      edge cases for every changed rule, not only a sample
     python tools/accuracy.py --claims FILE      another claim file than claims_small
 
 Build the engine first: (cd engine && ./gradlew installDist).
@@ -23,10 +24,13 @@ import polars as pl
 import yaml
 
 import claims_format
+import edge_cases
 import metrics
 
 ROOT = Path(__file__).resolve().parent.parent
 EDGE_CASES = ROOT / "testdata" / "edge_cases"
+RAW = ROOT / "data" / "raw"
+NEWEST = ("2026Q4", "2027Q1")
 MINI_TABLES = ROOT / "testdata" / "mini_tables"
 HTRE = ROOT / "engine" / "build" / "install" / "htre" / "bin" / ("htre.bat" if os.name == "nt" else "htre")
 ORACLE = ROOT / "tools" / "oracle.py"
@@ -109,9 +113,26 @@ def check_edge_cases(folder: Path, with_oracle: bool) -> bool:
     return same
 
 
+# --- Generated edge cases -------------------------------------------------------------------------------------------
+
+def check_generated(folder: Path, name: str, raw: Path, quarters: tuple[str, str], per_kind: int | None,
+                    with_oracle: bool, *options: object) -> bool:
+    """Claims at the edges of every rule that changed between two quarters. See edge_cases.py."""
+    claims = folder / "generated.tsv"
+    found, manifest = edge_cases.generate(raw, *quarters, claims, per_kind)
+    engine = run_engine(claims, folder / "engine.jsonl", "--quarters", ",".join(quarters), *options)
+    same = check_injections(f"Engine against {len(manifest):,} generated edge cases for {len(found):,} changed rules, "
+                            f"{' to '.join(quarters)}, {name}", manifest, engine, list(quarters))
+    if with_oracle:
+        oracle = run_oracle(claims, folder / "oracle.jsonl", "--raw", raw, "--quarters", ",".join(quarters))
+        same &= metrics.report(f"Engine against the oracle on these claims, {name}",
+                               metrics.outcomes(oracle), metrics.outcomes(engine))
+    return same
+
+
 # --- Injected claims ------------------------------------------------------------------------------------------------
 
-def check_injections(manifest: list[dict], results: list[dict], loaded: list[str]) -> bool:
+def check_injections(title: str, manifest: list[dict], results: list[dict], loaded: list[str]) -> bool:
     """Whether each injected rule did what the manifest says. Says nothing about other edits on those claims."""
     lines = {(r["claim_id"], r["line_no"]): r for r in results}
     counts: dict[tuple[str, str], list[int]] = defaultdict(lambda: [0, 0])
@@ -131,7 +152,7 @@ def check_injections(manifest: list[dict], results: list[dict], loaded: list[str
         counts[case][0 if right else 1] += 1
         if not right:
             wrong.append(record)
-    print(f"## Engine against {len(manifest):,} injected cases\n\n| Expected | Case | Right | Wrong |\n|---|---|---:|---:|")
+    print(f"## {title}\n\n| Expected | Case | Right | Wrong |\n|---|---|---:|---:|")
     for (expected, case), (right_count, wrong_count) in sorted(counts.items()):
         print(f"| {expected} | {case} | {right_count:,} | {wrong_count:,} |")
     print()
@@ -170,6 +191,7 @@ def _read(path: Path) -> list[dict]:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     parser.add_argument("--edge-cases-only", action="store_true")
+    parser.add_argument("--all-changes", action="store_true")
     parser.add_argument("--claims", type=Path, default=ROOT / "data" / "claims" / "claims_small.tsv")
     args = parser.parse_args()
     if not HTRE.exists():
@@ -178,14 +200,18 @@ def main() -> int:
     with tempfile.TemporaryDirectory() as name:
         folder = Path(name)
         same = check_edge_cases(folder, with_oracle=not args.edge_cases_only)
+        same &= check_generated(folder, "synthetic tables", MINI_TABLES, ("2026Q1", "2026Q2"), None,
+                                not args.edge_cases_only, "--tables", folder / "tables")
         if not args.edge_cases_only:
             claims = args.claims.resolve()
             engine = run_engine(claims, folder / "engine.jsonl")
             loaded = yaml.safe_load((ROOT / "config" / "engine.yaml").read_text())["preload_quarters"]
-            same &= check_injections(_read(claims.with_name(claims.stem + ".manifest.jsonl")), engine, loaded)
+            injected = _read(claims.with_name(claims.stem + ".manifest.jsonl"))
+            same &= check_injections(f"Engine against {len(injected):,} injected cases", injected, engine, loaded)
             oracle = run_oracle(claims, folder / "oracle.jsonl")
             same &= metrics.report(f"Engine against the oracle on {claims.name}",
                                    metrics.outcomes(oracle), metrics.outcomes(engine))
+            same &= check_generated(folder, "CMS tables", RAW, NEWEST, None if args.all_changes else 200, True)
     print("Everything matches." if same else "There are mismatches.")
     return 0 if same else 1
 

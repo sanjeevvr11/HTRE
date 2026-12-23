@@ -8,6 +8,7 @@ all match.
 | Source | How it was made | Size |
 |---|---|---|
 | Hand-written edge cases | Worked out by hand from CLAUDE.md section 3 and the synthetic tables. See `testdata/edge_cases/` | 75 cases, 158 lines |
+| Generated edge cases | `tools/edge_cases.py` builds claims at the edges of every rule that changed in 2027Q1, and works out the results itself | 276,576 cases for 25,314 changed rules |
 | Injected claims | Known pairs and unit counts put into SynPUF claims (`docs/DATA.md`) | 28,447 in `claims_1m` |
 | Oracle | `tools/oracle.py`, a second implementation in Python with its own table reader | Any claim file |
 
@@ -30,6 +31,7 @@ not open the Java code. It noted its own reading of each unclear rule before the
 `claims_small` with the four preloaded quarters also has no mismatch: 1,926 fired edits (872 PTP, 12 MAI 1, 1,042 MAI 2/3), 161 bypasses and 1,065 lines without
 a table. The lines that share each MUE group are the same too.
 
+All 276,576 generated edge cases have their expected outcome: 85,334 edits, 40,106 bypasses and 151,136 without an edit. The oracle agrees with the engine on these claims too.
 The engine and the oracle both match all 75 edge cases, and every injected case has its expected outcome.
 
 ## What 100% does and does not mean
@@ -45,7 +47,8 @@ The engine and the oracle both match all 75 edge cases, and every injected case 
 ```bash
 (cd engine && ./gradlew installDist)
 .venv/bin/python tools/accuracy.py --edge-cases-only   # no CMS data needed
-.venv/bin/python tools/accuracy.py                     # adds injections and the oracle on claims_small
+.venv/bin/python tools/accuracy.py                     # adds injections, the oracle on claims_small and a sample of the 2027Q1 changes
+.venv/bin/python tools/accuracy.py --all-changes       # every 2027Q1 change, about a minute
 ```
 
 For `claims_1m` with all five quarters:

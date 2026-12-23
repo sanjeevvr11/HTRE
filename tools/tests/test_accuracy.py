@@ -78,7 +78,7 @@ def test_an_injection_is_judged_by_its_expected_outcome(capsys):
                      "expected": expected, "line_nos": [1]}]
         for rule in line["edits"] + line["bypassed"]:
             rule["table_version"] = "PTP-PRA-2026Q1"
-        return accuracy.check_injections(manifest, [line], ["2026Q1"])
+        return accuracy.check_injections("x", manifest, [line], ["2026Q1"])
 
     assert judge("EDIT", result(1, ("PTP:A:B", None)))
     assert not judge("EDIT", result(1, ("PTP:A:C", None)))

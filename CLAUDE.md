@@ -273,6 +273,7 @@ htre/
 ├─ docs/
 │  ├─ ASSUMPTIONS.md
 │  ├─ DATA.md
+│  ├─ RELEASES.md              # what each quarter changes, from the release analyzer
 │  ├─ RULES.md                 # custom rule format and commands
 │  ├─ ARCHITECTURE.md
 │  ├─ ACCURACY.md
@@ -405,6 +406,6 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **6 and 7, done**, waiting for approval to start 8 and 9
-- Last report: `docs/phases/PHASE-7.md`
+- Phase: **8 done, 9 in progress** (approved together, 2026-12-23)
+- Last report: `docs/phases/PHASE-8.md`
 - Open: the benchmark run on my laptop (`htre bench`, see `docs/BENCHMARK.md`), and a test of the rule editor with a real Ollama model

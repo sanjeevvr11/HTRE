@@ -86,11 +86,20 @@ engine/build/install/htre/bin/htre rules publish R-101
 
 A published rule runs in every `htre run`, unless you add `--no-rules`. The format and all commands are in [docs/RULES.md](docs/RULES.md).
 
+## What a new quarter changes
+
+```bash
+engine/build/install/htre/bin/htre diff --from 2026Q4 --to 2027Q1 --in data/claims/claims_1m.tsv --out data/claims/diff.json
+```
+
+This lists every changed rule, compares the changes with the lists that CMS publishes, and shows which claims get another result. Our numbers are in
+[docs/RELEASES.md](docs/RELEASES.md).
+
 ## Accuracy
 
 ```bash
-.venv/bin/python tools/accuracy.py --edge-cases-only   # 75 hand-written cases, no CMS data needed
-.venv/bin/python tools/accuracy.py                     # adds injected claims and the independent oracle
+.venv/bin/python tools/accuracy.py --edge-cases-only   # hand-written and generated cases, no CMS data needed
+.venv/bin/python tools/accuracy.py                     # adds injected claims, the oracle and the changes in 2027Q1
 ```
 
 The engine agrees with the oracle on all 215,129 fired edits of the 1M-line file. [docs/ACCURACY.md](docs/ACCURACY.md) has the numbers and what they do not prove.

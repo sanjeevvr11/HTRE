@@ -7,11 +7,11 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Properties;
 
-/** Command-line entry point. Later phases add diff. */
+/** Command-line entry point. */
 public final class Main {
 
     private static final String USAGE = "\n\nCommands:\n" + TablesCommand.USAGE + RunCommand.USAGE
-            + BenchCommand.USAGE + ReloadDemoCommand.USAGE + RulesCommand.USAGE;
+            + BenchCommand.USAGE + ReloadDemoCommand.USAGE + RulesCommand.USAGE + DiffCommand.USAGE;
 
     private Main() {
     }
@@ -31,6 +31,7 @@ public final class Main {
                 case "bench" -> new BenchCommand(out).run(all.subList(1, all.size()));
                 case "reload-demo" -> new ReloadDemoCommand(out).run(all.subList(1, all.size()));
                 case "rules" -> new RulesCommand(out).run(all.subList(1, all.size()));
+                case "diff" -> new DiffCommand(out).run(all.subList(1, all.size()));
                 default -> throw new UsageException("unknown command " + all.getFirst());
             }
             return 0;
