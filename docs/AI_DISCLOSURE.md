@@ -4,6 +4,7 @@
 
 - **Claude (Claude Opus 5.6, in Claude Code) wrote almost all of this repository:** the Java and Python code, the tests, the web page and these documents.
   Each such commit has a `Co-Authored-By: Claude` line, whoever is named as its author.
+- **Claude Design made the look of the web page.** The team edited the design there, and Claude Code built the page from it.
 - **The team** provided the brief in [CLAUDE.md](../CLAUDE.md), made the decisions about scope, data and process, approved each pair of phases, and ran the build, tests and
   benchmark on its own laptop.
 - **The answer key also comes from AI.** `tools/oracle.py` was written by Claude in a separate session that got only the written rules and did not open the

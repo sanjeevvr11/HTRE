@@ -107,7 +107,7 @@ class ServerTest {
 
     @Test
     void servesThePage() throws Exception {
-        for (String file : List.of("/", "/app.js", "/style.css")) {
+        for (String file : List.of("/", "/app.js", "/style.css", "/fonts/archivo.woff2")) {
             assertThat(http.send(request(file).build(), HttpResponse.BodyHandlers.ofString()).statusCode())
                     .as(file).isEqualTo(200);
         }

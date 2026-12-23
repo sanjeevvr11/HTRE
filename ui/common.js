@@ -12,13 +12,27 @@ export function h(tag, properties = {}, ...children) {
       element.setAttribute(name, value);
     }
   }
-  element.append(...children.flat().filter((child) => child !== null && child !== undefined));
+  element.append(...present(children));
   return element;
 }
 
 export function show(container, ...children) {
-  container.replaceChildren(...children.flat().filter((child) => child !== null && child !== undefined));
+  container.replaceChildren(...present(children));
 }
+
+const present = (children) => children.flat(Infinity).filter((child) => child !== null && child !== undefined);
+
+export function svg(tag, attributes, ...children) {
+  const element = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attributes)) {
+    element.setAttribute(name, value);
+  }
+  element.append(...children);
+  return element;
+}
+
+/** One of the icons in index.html. */
+export const icon = (name) => svg('svg', { class: 'icon', 'aria-hidden': 'true' }, svg('use', { href: `#i-${name}` }));
 
 export class ApiError extends Error {
   constructor(problems) {
@@ -57,60 +71,64 @@ export async function act(button, output, action) {
 }
 
 export function problems(error) {
+  if (!(error instanceof ApiError || error instanceof TypeError)) {
+    console.error(error);
+  }
   const texts = error instanceof ApiError ? error.problems : ['The engine does not answer.'];
-  return h('ul', { className: 'plain problem', role: 'alert' }, texts.map((text) => h('li', {}, text)));
+  return h('div', { className: 'problem', role: 'alert' }, icon('alert'), h('ul', {}, texts.map((text) => h('li', {}, text))));
 }
 
 export const count = (n) => Number(n).toLocaleString('en-US');
 export const money = (n) => Number(n).toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+export const plural = (n, word) => `${count(n)} ${word}${n === 1 ? '' : 's'}`;
+export const claimType = (type) => ({ PRA: 'Practitioner', OPH: 'Outpatient hospital' })[type];
 
-/** Fills a select, and keeps the choice if it is still there. */
-export function fill(select, values, preferred, label = (value) => value) {
-  const wanted = values.includes(select.value) ? select.value : preferred;
-  show(select, values.map((value) => h('option', { value, selected: value === wanted }, label(value))));
-}
+export const claimTypeSelect = () => h('select', {}, ['PRA', 'OPH'].map((value) => h('option', { value }, claimType(value))));
 
-export function table(headings, rows) {
-  const cell = (tag, content) => {
-    const numeric = content !== null && typeof content === 'object' && 'number' in content;
-    return h(tag, { className: numeric ? 'number' : '' }, numeric ? content.number : content ?? '');
-  };
-  return h('div', { className: 'scroll' }, h('table', {},
-    h('thead', {}, h('tr', {}, headings.map((heading) => cell('th', heading)))),
-    h('tbody', {}, rows.map((row) => (row instanceof Node ? row : h('tr', {}, row.map((content) => cell('td', content))))))));
-}
-
-/** A table cell that lines up with other numbers. */
-export const number = (n) => ({ number: typeof n === 'number' ? count(n) : n });
-
-const RESULTS = { PASS: ['good', 'Pass'], EDIT: ['bad', 'Edit'], NO_TABLE_VERSION: ['warn', 'No table version'] };
-
-export function resultBadge(result) {
-  const [style, name] = RESULTS[result];
-  return h('span', { className: `badge ${style}` }, name);
-}
-
-/** The lines of a claim with their results, edits and trace. */
-export function claimTable(claim) {
-  return table(['Line', 'Date of service', 'Code', 'Modifiers', number('Units'), number('Paid'), 'Result', 'Rules'],
-    claim.lines.map((line) => [
-      String(line.line_no), h('span', { className: 'date' }, line.dos), h('code', {}, line.hcpcs), line.modifiers.replaceAll(',', ', '), number(line.units),
-      number(money(line.paid)), resultBadge(line.result), h('ul', { className: 'plain' }, ruleItems(line)),
-    ]));
-}
-
-function ruleItems(line) {
-  const fired = line.edits.map((edit) => h('li', {}, h('code', {}, edit.rule_id), ' ',
-    h('span', { className: 'badge bad' }, 'fired'), ` ${edit.table_version ?? 'custom rule'}`,
-    h('div', { className: 'hint' }, edit.detail + (edit.group_id ? `. Group ${edit.group_id}` : ''))));
-  const others = line.trace.filter((entry) => entry.outcome !== 'FIRED').map((entry) => h('li', {},
-    h('code', {}, entry.rule_id), ' ',
-    h('span', { className: 'badge quiet' }, entry.outcome === 'BYPASSED' ? 'bypassed' : 'within limit'),
-    ` ${entry.table_version}`, h('div', { className: 'hint' }, entry.reason)));
-  const all = [...fired, ...others];
-  if (all.length === 0) {
-    all.push(h('li', { className: 'hint' }, line.result === 'NO_TABLE_VERSION'
-      ? 'No tables are loaded for this quarter' : 'No rule applies'));
+/** Fills a select, and keeps the choice if it is still there. Leaves it alone when nothing changed, because it may be open. */
+export function fill(select, values, preferred) {
+  if (String([...select.options].map((option) => option.value)) === String(values)) {
+    return;
   }
-  return all;
+  const wanted = values.includes(select.value) ? select.value : preferred;
+  show(select, values.map((value) => h('option', { value, selected: value === wanted }, value)));
+}
+
+export const field = (name, control, width = '') => h('label', { className: width }, name, control);
+
+/** @param style '', good, bad, warn or bypass */
+export const pill = (style, text, iconName) => h('span', { className: `pill ${style}` }, iconName ? icon(iconName) : null, text);
+
+export const codePill = (style, text) => h('span', { className: `pill code ${style}` }, text);
+
+export const empty = (text, iconName = 'info') => h('div', { className: 'empty' }, icon(iconName), text);
+
+/** Links to the parts of a view. `current` is the address of the open one. */
+export function tabs(name, links, current) {
+  return h('nav', { className: 'tabs', 'aria-label': name }, Object.entries(links).map(([address, text]) =>
+    h('a', { href: address, ...(address === current ? { 'aria-current': 'page' } : {}) }, text)));
+}
+
+/**
+ * Headings are texts, or right('text') for a column of numbers. The first cell of each row names the row.
+ * @param rows arrays of cells, or finished tr elements
+ */
+export function table(headings, rows, style = '') {
+  const cell = (tag, content, scope) => {
+    const isRight = content?.right !== undefined;
+    return h(tag, { className: isRight ? 'right' : '', ...(scope ? { scope } : {}) }, (isRight ? content.right : content) ?? '');
+  };
+  return h('table', { className: style },
+    h('thead', {}, h('tr', {}, headings.map((heading) => cell('th', heading, 'col')))),
+    h('tbody', {}, rows.map((row) => (row instanceof Node ? row
+      : h('tr', {}, row.map((content, i) => (i === 0 ? cell('th', content, 'row') : cell('td', content))))))));
+}
+
+export const right = (content) => ({ right: typeof content === 'number' ? count(content) : content });
+
+/** A bar that is `part` of `whole` long. */
+export function track(part, whole, style = '') {
+  const bar = h('i', { className: style });
+  bar.style.width = part ? `max(4px, ${100 * part / whole}%)` : '0';
+  return h('span', { className: 'track', 'aria-hidden': 'true' }, bar);
 }
