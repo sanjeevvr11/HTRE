@@ -4,6 +4,7 @@ import zipfile
 from pathlib import Path
 
 import pytest
+import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 import download  # noqa: E402
@@ -74,3 +75,19 @@ def test_licensed_files_are_never_requested_without_the_flag(raw, monkeypatch):
     assert requested and not any(s.ama_license for s in requested)
     download.main(["--accept-ama-license"])
     assert sum(s.ama_license for s in requested) == 40
+
+
+def test_a_refusal_stops_further_requests_to_that_host(raw, monkeypatch, capsys):
+    requested = []
+
+    def refuse(session, source):
+        requested.append(source.url)
+        response = requests.Response()
+        response.status_code = 403
+        raise requests.HTTPError("403", response=response)
+
+    monkeypatch.setattr(download, "fetch", refuse)
+    assert download.main([]) == 1
+    assert [url.split("/")[2] for url in requested] == ["www.cms.gov", "downloads.cms.gov"]
+    assert "www.cms.gov refuses downloads from this network" in capsys.readouterr().out
+    assert not download.SOURCES.exists()

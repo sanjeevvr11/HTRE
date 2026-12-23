@@ -26,6 +26,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.stream.Stream;
 
 /** {@code htre bench}: times whole runs and the checks alone. Both do the real PTP and MUE checks. */
 final class BenchCommand {
@@ -33,44 +34,73 @@ final class BenchCommand {
     static final String USAGE = """
               bench --in FILE [--runs 5]                time whole runs, and the checks alone
                   [--quarters 2026Q1,2026Q2] [--threads N] [--tables DIR] [--config FILE]
+              bench --made-up [--runs 5]                the same without CMS files: made-up tables and claims
+                  [--quarters 2026Q1,2026Q2] [--threads N] [--config FILE]            of the same size
             """;
 
     private static final int DEFAULT_RUNS = 5;
 
     private final PrintStream out;
+    private final MadeUpData.Size size;
 
     BenchCommand(PrintStream out) {
+        this(out, MadeUpData.Size.LIKE_CMS);
+    }
+
+    BenchCommand(PrintStream out, MadeUpData.Size size) {
         this.out = out;
+        this.size = size;
     }
 
     /** @param args what follows "bench" */
     void run(List<String> args) throws IOException {
         Options options = Options.parse(args,
-                Set.of("--in", "--runs", "--quarters", "--threads", "--tables", "--config"), Set.of());
-        Path input = options.required("--in");
-        int runs = options.positive("--runs", DEFAULT_RUNS);
+                Set.of("--in", "--runs", "--quarters", "--threads", "--tables", "--config"), Set.of("--made-up"));
+        if (!options.has("--made-up")) {
+            EngineConfig config = options.config();
+            measure(options, config, options.required("--in"), options.path("--tables", config.tablesDir()));
+            return;
+        }
+        if (options.has("--in") || options.has("--tables")) {
+            throw new UsageException("--made-up brings its own claims and tables, so leave out --in and --tables");
+        }
         EngineConfig config = options.config();
+        Path folder = Files.createTempDirectory("htre-bench");
+        try {
+            line("MADE-UP DATA: tables and claims of the same size as the CMS ones, with random codes and edits");
+            line("writing them to a temporary folder ...");
+            Path claims = folder.resolve("claims_made_up.tsv");
+            new MadeUpData(size).write(folder, claims, options.quarters("--quarters", config.preloadQuarters()));
+            measure(options, config, claims, folder);
+        } finally {
+            deleteFolder(folder);
+        }
+    }
+
+    private void measure(Options options, EngineConfig config, Path input, Path tables) throws IOException {
+        int runs = options.positive("--runs", DEFAULT_RUNS);
         int threads = options.positive("--threads", config.threads());
         List<Quarter> quarters = options.quarters("--quarters", config.preloadQuarters());
 
         line("machine: %s", machine());
         line("input:   %s, %.1f MB, on %d threads", input, Files.size(input) / 1e6, threads);
         long start = System.nanoTime();
-        VersionRegistry registry = new TableLoader(new Snapshots(options.path("--tables", config.tablesDir())))
+        VersionRegistry registry = new TableLoader(new Snapshots(tables))
                 .loadAll(quarters);
         line("tables:  %s, %d tables loaded in %.2f s", quarters, registry.all().size() * 2, seconds(start));
         Pipeline pipeline = new Pipeline(new ClaimProcessor(config, false), () -> registry, threads);
 
         Path output = Files.createTempFile("htre-bench", ".jsonl");
         try {
-            wholeRuns(pipeline, input, output, runs);
+            wholeRuns(pipeline, input, output, runs, !options.has("--made-up"));
         } finally {
             Files.delete(output);
         }
         checksOnly(pipeline, input, runs);
     }
 
-    private void wholeRuns(Pipeline pipeline, Path input, Path output, int runs) throws IOException {
+    private void wholeRuns(Pipeline pipeline, Path input, Path output, int runs, boolean sinceStartToo)
+            throws IOException {
         line("%nend to end: read the file, check every line, write every result to disk");
         List<Double> times = new ArrayList<>();
         RunCounts counts = null;
@@ -83,7 +113,7 @@ final class BenchCommand {
             }
             times.add(seconds(start));
             timed(run, times.getLast(), counts);
-            if (run == 1) {
+            if (run == 1 && sinceStartToo) {
                 double sinceStart = (System.currentTimeMillis()
                         - ManagementFactory.getRuntimeMXBean().getStartTime()) / 1e3;
                 line("         %.2f s since the program started, with Java startup and table loading", sinceStart);
@@ -152,6 +182,16 @@ final class BenchCommand {
         }
         String windowsName = System.getenv("PROCESSOR_IDENTIFIER");
         return windowsName != null ? windowsName : "unknown processor";
+    }
+
+    /** The folder is flat. */
+    private static void deleteFolder(Path folder) throws IOException {
+        try (Stream<Path> files = Files.list(folder)) {
+            for (Path file : files.toList()) {
+                Files.delete(file);
+            }
+        }
+        Files.delete(folder);
     }
 
     private static String sha256(Path file) throws IOException {

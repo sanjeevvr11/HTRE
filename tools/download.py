@@ -20,6 +20,7 @@ import zipfile
 from dataclasses import dataclass
 from datetime import date
 from pathlib import Path
+from urllib.parse import urlsplit
 
 import requests
 
@@ -174,8 +175,10 @@ def check(files: list[Source]) -> int:
 def download(files: list[Source], accept_ama_license: bool) -> int:
     session = requests.Session()
     session.headers["User-Agent"] = USER_AGENT
+    refused: set[str] = set()
     for s in files:
-        if is_present(s):
+        host = urlsplit(s.url).hostname
+        if is_present(s) or host in refused:
             continue
         if s.ama_license and not accept_ama_license:
             print(f"license  {s.path}")
@@ -185,8 +188,15 @@ def download(files: list[Source], accept_ama_license: bool) -> int:
             print(f"fetched  {s.path}")
         except (requests.RequestException, OSError, ValueError) as e:
             print(f"FAILED   {s.path}: {e}")
+            if isinstance(e, requests.HTTPError) and e.response.status_code == 403:
+                # A missing file is a 404. A 403 is about who asks, so asking for the rest would not help.
+                refused.add(host)
+                print(f"{host} refuses downloads from this network, so its other files are skipped.\n"
+                      "Open a link below in a browser: if that is refused too, CMS does not serve this location.\n"
+                      "Speed can be measured without these files: htre bench --made-up")
         time.sleep(PAUSE_SECONDS)
-    write_sources(files)
+    if all(is_present(s) for s in files):
+        write_sources(files)  # the committed list stays complete
     print()
     return check(files)
 

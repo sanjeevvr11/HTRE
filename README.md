@@ -32,6 +32,8 @@ or to use the made-up data anyway. Only your own computer can open the page.
 .venv/bin/python tools/download.py --check  # what is present, and how to get the rest
 ```
 
+If CMS answers with 403, it refuses your network or location. The web page and `htre bench --made-up` work without these files.
+
 The PTP files need you to accept the AMA CPT license. [docs/DATA.md](docs/DATA.md) explains this and describes every file.
 
 ## Tables
@@ -76,6 +78,12 @@ engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
 ```
 
 1M lines take about 0.5 s end to end on 4 cloud cores, and 1.2 s on the first run. See [docs/BENCHMARK.md](docs/BENCHMARK.md).
+
+Without the CMS files, use made-up tables and claims of the same size. This measures speed, not accuracy:
+
+```bash
+engine/build/install/htre/bin/htre bench --made-up
+```
 
 ## Hot reload
 

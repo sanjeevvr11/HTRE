@@ -41,6 +41,19 @@ Memory is not a limit: a 1 GB heap gives the same speed.
 
 **Laptop:** not measured yet.
 
+## Without the CMS files
+
+`htre bench --made-up` measures the same steps on made-up data, for machines that cannot get the CMS files. It writes 1.73 million practitioner and
+1.4 million hospital code pairs per quarter, 15,000 unit limits and 1,000,000 claim lines to a temporary folder. The sizes are those of the CMS tables, and
+the codes and edits are random. Always report such a number as made-up data. It says nothing about accuracy.
+
+Both kinds on the same cloud container, one after the other, 4 threads, 5 runs:
+
+| Data | End to end, median | Checks only, median | PTP and MUE edits |
+|---|---:|---:|---:|
+| Made up | 0.58 s | 0.30 s | 104,250 and 135,556 |
+| CMS tables, `claims_1m.tsv` | 0.60 s | 0.29 s | 82,417 and 114,237 |
+
 ## What made it faster
 
 | `htre run`, first run, 4 threads | Time |
