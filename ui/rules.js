@@ -2,6 +2,7 @@
 import { act, ApiError, claimType, count, empty, field, fill, get, h, icon, money, pill, plural, post, problems, right, show, table, tabs } from './common.js';
 
 const TABS = { '#rules': 'New rule', '#rules/saved': 'Saved rules' };
+const DRAFTED = { GEMINI: 'by Gemini', OLLAMA: 'by the local language model', TEMPLATE: 'from fixed phrases' };
 const STEPS = ['Describe', 'Review', 'Simulate', 'Publish'];
 const EXAMPLES = ['flag 97110 above 4 units', 'deny 97110 to 97140 above 5 units for practitioners',
   'deny 97140 with 97530 unless modifier 59 from April 1, 2026'];
@@ -133,8 +134,8 @@ function describe() {
     show(message, h('p', { className: 'hint' }, 'Drafting ...'));
     const words = text.value;
     const result = await post('/api/rules/draft', { text: words });
-    setRule(result.rule, words, result.source === 'OLLAMA' ? { good: true, text: 'Drafted by the local language model.' }
-      : { text: `Drafted from fixed phrases, because: ${result.note}.` });
+    setRule(result.rule, words, { good: result.source !== 'TEMPLATE',
+      text: `Drafted ${DRAFTED[result.source]}${result.note ? `, because ${result.note}` : ''}.` });
     findings = result.findings;
     await loadRules();
     goTo(2);
@@ -142,7 +143,8 @@ function describe() {
   show(body,
     h('div', { className: 'panel describe' }, h('label', {}, 'Describe the rule in plain words', text),
       h('h3', { className: 'small gap' }, 'Examples, one click'), phrases,
-      h('div', { className: 'row gap' }, draft, h('span', { className: 'hint' }, 'A request starts with ', h('strong', {}, 'flag'), ' or ', h('strong', {}, 'deny'), '.')), message),
+      h('div', { className: 'row gap' }, draft, h('span', { className: 'hint' }, 'A request starts with ', h('strong', {}, 'flag'), ' or ', h('strong', {}, 'deny'), '.')),
+      h('p', { className: 'hint gap' }, 'Do not enter patient data. If a Gemini key is set, this text goes to Google.'), message),
     h('div', { className: 'panel w380' }, h('h2', {}, 'A rule can check'),
       h('ul', { className: 'can-check gap-small' }, ['Codes', 'Together with codes', 'More or fewer units than', 'Has a modifier', 'Has none of these modifiers', 'Claim type', 'Date from, date to']
         .map((name) => h('li', {}, icon('check'), name))),
