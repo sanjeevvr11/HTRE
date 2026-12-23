@@ -16,13 +16,13 @@ All claims are synthetic. No real patient data is used.
 | | Data | Result |
 |---|---|---|
 | Speed on a laptop (Apple M4 Pro) | 1,000,000 made-up lines, made-up tables as large as the CMS ones | **0.50 s** first run, 0.15 s median |
-| Speed on a 4-core cloud machine | 1,000,002 SynPUF lines, CMS tables | **1.22 s** first run, 0.48 s median |
+| Speed on a 4-core cloud machine | 1,000,002 SynPUF lines, CMS tables | **1.6 s** in a new process, 3.2 s from start to finish of the program (medians) |
 | Precision and recall against a second implementation | 215,129 edits on 1,000,002 lines, CMS tables | **100% and 100%** |
 | Hand-written edge cases | 75 cases, made-up tables | **75 right** |
 | Edge cases around rules that changed in 2027Q1 | 276,576 generated claims, CMS tables | **All right** |
 | Changes found in 2027Q1 | 12 change lists published by CMS | **All 12 identical** |
 
-The time limit is 60 s. The times include reading the file, all checks and writing every result, but not loading the tables.
+The time limit is 60 s. The times include reading the file, all checks and writing every result. They leave out loading the tables, unless they say "from start to finish".
 [BENCHMARK.md](docs/BENCHMARK.md) and [ACCURACY.md](docs/ACCURACY.md) explain the numbers and what they do not prove.
 
 ## Quick start, without CMS data

@@ -1,7 +1,7 @@
 # Benchmark
 
-**1,000,002 claim lines take 1.2 s end to end on the first run, and about 0.5 s once Java has warmed up.** The limit is 60 s. This is our 4-core
-cloud container with the CMS tables. The team laptop takes 0.50 s and 0.15 s with made-up data of the same size.
+**1,000,002 claim lines take about 1.6 s in a new process, and about 3.2 s from start to finish of the program, with Java startup and loading the tables.** The limit is
+60 s. This is our 4-core cloud container with the CMS tables. The team laptop takes 0.50 s with made-up data of the same size, tables already loaded.
 
 ## What is measured
 
@@ -65,6 +65,23 @@ Both kinds on the same cloud container, one after the other, 4 threads, 5 runs:
 |---|---:|---:|---:|
 | Made up | 0.58 s | 0.30 s | 104,250 and 135,556 |
 | CMS tables, `claims_1m.tsv` | 0.60 s | 0.29 s | 82,417 and 114,237 |
+
+## Checked from outside the program
+
+Measured again on 2026-12-23, because one good run proves little. Every run was a new process on the same kind of cloud container, with four quarters loaded.
+
+| | Runs | Fastest | Median | Slowest |
+|---|---:|---:|---:|---:|
+| `htre`'s own timer: read, check, write | 20 | 1.09 s | 1.6 s | 2.01 s |
+| Wall-clock time of the whole `htre run`, timed by the shell | 12 | 2.33 s | 3.2 s | 7.08 s |
+| The same, with an empty file cache and the results flushed to disk | 3 | 3.79 s | 3.89 s | 4.01 s |
+
+- **The 1.22 s and 2.75 s above are real, but on the fast side.** The container shares its processors, so times vary. The slowest run was the first one after the machine started.
+- **Nothing is skipped.** A separate Python script paired every input line with its result: 1,000,002 different lines, in the same order, none missing or added. The oracle, which needs
+  41 s for the same file, finds the same 196,654 edits.
+- **Not every line has tables.** 99,338 lines have a date outside the four quarters, so they are read, looked up and reported as `NO_TABLE_VERSION`. With all five quarters only 19,030 are left,
+  and a run takes about 10% longer.
+- **One thread alone** needs 2.44 s for the same work, with identical output. That is about 5,000 processor cycles per line.
 
 ## What made it faster
 
