@@ -59,6 +59,15 @@ engine/build/install/htre/bin/htre run --in data/claims/claims_1m.tsv --out data
 Each claim line gives one JSON result, in input order, with the rule and table version of every edit. Add `--trace` to see why each matching rule
 fired or not. `--quarters 2026Q1,2026Q2` picks other table versions than `preload_quarters` in `config/engine.yaml`.
 
+## Accuracy
+
+```bash
+.venv/bin/python tools/accuracy.py --edge-cases-only   # 75 hand-written cases, no CMS data needed
+.venv/bin/python tools/accuracy.py                     # adds injected claims and the independent oracle
+```
+
+The engine agrees with the oracle on all 215,129 fired edits of the 1M-line file. [docs/ACCURACY.md](docs/ACCURACY.md) has the numbers and what they do not prove.
+
 ## Tests
 
 ```bash

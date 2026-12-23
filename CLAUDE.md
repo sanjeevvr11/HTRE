@@ -48,7 +48,8 @@ Mention a Windows (PowerShell/WSL) alternative wherever a command differs.
 
 ### 0.3 Git & commits
 - The repo is owned by **sanjeevvr11**. Work and push through the collaborator account **dshreeramesh-R** (changed by chat, 2026-12-23).
-  The git identity is whatever the machine already has configured.
+  The commit author is Dhanyashree (chat, 2026-12-23): in the cloud, pass `--author` on each commit.
+  Otherwise the git identity is whatever the machine already has configured.
   **Never** run `git config user.*`, never change the remote, never force-push, never rewrite history.
 - **Commit and push after every logical change.** One change = one commit (a parser, a test file, a bug fix, a doc).
   Small, real commits are good. **Never** make empty, cosmetic-only or fake commits just to raise the count.
@@ -263,6 +264,7 @@ htre/
 │  ├─ oracle.py                 # independent reference implementation (slow, simple)
 │  ├─ edge_cases.py             # boundary edge-case generator
 │  ├─ metrics.py                # precision/recall vs expected edits
+│  ├─ accuracy.py               # runs the engine against every source of expected edits
 │  └─ tests/                    # pytest
 ├─ testdata/
 │  ├─ edge_cases/*.yaml         # hand-written cases with expected edits (committed, tiny)
@@ -272,6 +274,7 @@ htre/
 │  ├─ ASSUMPTIONS.md
 │  ├─ DATA.md
 │  ├─ ARCHITECTURE.md
+│  ├─ ACCURACY.md
 │  ├─ BENCHMARK.md
 │  ├─ AI_DISCLOSURE.md
 │  └─ phases/PHASE-<N>.md
@@ -401,5 +404,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **2 and 3, done** (2026-12-23). Reports: `docs/phases/PHASE-2.md`, `docs/phases/PHASE-3.md`
-- Waiting for: my approval to start Phases 4 and 5
+- Phase: **4 done, 5 in progress** (approved together, 2026-12-23)
+- Last report: `docs/phases/PHASE-4.md`
