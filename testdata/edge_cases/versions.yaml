@@ -1,0 +1,92 @@
+# Dates and table versions (CLAUDE.md sections 3.2 and 3.4)
+- name: day before the effective date
+  date: 2026-02-14
+  lines: [{code: X3001}, {code: X3002}]
+- name: on the effective date
+  date: 2026-02-15
+  lines: [{code: X3001}, {code: X3002}]
+  edits: {2: ["PTP:X3001:X3002 @2026Q1"]}
+- name: on the deletion date
+  date: 2026-03-10
+  lines: [{code: X3001}, {code: X3002}]
+  edits: {2: ["PTP:X3001:X3002 @2026Q1"]}
+- name: day after the deletion date
+  date: 2026-03-11
+  lines: [{code: X3001}, {code: X3002}]
+- name: edit deleted before the quarter
+  date: 2026-01-01
+  lines: [{code: X1001}, {code: X1006}]
+
+- name: last day of Q1 still has the edit that ends there
+  date: 2026-03-31
+  lines: [{code: X1001}, {code: X1005}]
+  edits: {2: ["PTP:X1001:X1005 @2026Q1"]}
+- name: first day of Q2 no longer has it
+  date: 2026-04-01
+  lines: [{code: X1001}, {code: X1005}]
+- name: last day of Q1 does not have the edit that starts in Q2
+  date: 2026-03-31
+  lines: [{code: X1001}, {code: X1007}]
+- name: first day of Q2 has the new edit
+  date: 2026-04-01
+  lines: [{code: X1001}, {code: X1007}]
+  edits: {2: ["PTP:X1001:X1007 @2026Q2"]}
+- name: indicator 1 in Q1 lets a modifier bypass
+  date: 2026-03-31
+  lines: [{code: X2001}, {code: X2002, mods: ["59"]}]
+  bypassed: {2: ["PTP:X2001:X2002 @2026Q1"]}
+- name: indicator 0 in Q2 does not
+  date: 2026-04-01
+  lines: [{code: X2001}, {code: X2002, mods: ["59"]}]
+  edits: {2: ["PTP:X2001:X2002 @2026Q2"]}
+
+- name: Q1 claim with only Q1 loaded
+  quarters: [2026Q1]
+  date: 2026-03-31
+  lines: [{code: X4001, units: 3}, {code: X1001}, {code: X1005}]
+  edits: {1: ["MUE:X4001 @2026Q1"], 3: ["PTP:X1001:X1005 @2026Q1"]}
+- name: same Q1 claim after Q2 is loaded
+  date: 2026-03-31
+  lines: [{code: X4001, units: 3}, {code: X1001}, {code: X1005}]
+  edits: {1: ["MUE:X4001 @2026Q1"], 3: ["PTP:X1001:X1005 @2026Q1"]}
+- name: Q2 claim before Q2 is loaded
+  quarters: [2026Q1]
+  date: 2026-04-01
+  lines: [{code: X1001}, {code: X1003}]
+  no_table: [1, 2]
+- name: Q1 claim with only Q2 loaded
+  quarters: [2026Q2]
+  date: 2026-03-31
+  lines: [{code: X1001}, {code: X1003}]
+  no_table: [1, 2]
+- name: day before the first loaded quarter
+  date: 2025-12-31
+  lines: [{code: X1001}, {code: X1003}]
+  no_table: [1, 2]
+- name: day after the last loaded quarter
+  date: 2026-07-01
+  lines: [{code: X4003, units: 5}]
+  no_table: [1]
+- name: one claim over two quarters and an unloaded one
+  date: 2026-03-31
+  lines: [{code: X4001, units: 4}, {code: X4001, units: 4, date: 2026-04-01}, {code: X4001, units: 4, date: 2026-07-01}]
+  edits: {1: ["MUE:X4001 @2026Q1"], 2: ["MUE:X4001 @2026Q2"]}
+  no_table: [3]
+
+- name: practitioner claim uses indicator 0
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1003, mods: ["59"]}]
+  edits: {2: ["PTP:X1001:X1003 @2026Q1"]}
+- name: hospital claim uses indicator 1 for the same pair
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1003, mods: ["59"]}]
+  bypassed: {2: ["PTP:X1001:X1003 @2026Q1"]}
+- name: edit that exists only for hospitals
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X5001}, {code: X5002}]
+  edits: {2: ["PTP:X5001:X5002 @2026Q1"]}
+- name: hospital-only edit does not touch a practitioner claim
+  date: 2026-02-01
+  lines: [{code: X5001}, {code: X5002}]

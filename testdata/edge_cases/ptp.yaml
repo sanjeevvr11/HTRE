@@ -1,0 +1,139 @@
+# PTP: pairs, modifier indicators and modifiers (CLAUDE.md section 3.2)
+- name: column 2 line is flagged, column 1 is not
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002}]
+  edits: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: line order does not matter
+  date: 2026-02-01
+  lines: [{code: X1002}, {code: X1001}]
+  edits: {1: ["PTP:X1001:X1002 @2026Q1"]}
+- name: different dates of service do not pair
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, date: 2026-02-02}]
+- name: different providers do not pair
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, provider: P2}]
+- name: only the line on the matching date is flagged
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, date: 2026-02-02}, {code: X1002}]
+  edits: {3: ["PTP:X1001:X1002 @2026Q1"]}
+- name: codes without an edit pass
+  date: 2026-02-01
+  lines: [{code: X1002}, {code: X1003}]
+
+- name: indicator 0 without a modifier
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1003}]
+  edits: {2: ["PTP:X1001:X1003 @2026Q1"]}
+- name: indicator 0 with an NCCI modifier on column 2
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1003, mods: ["59"]}]
+  edits: {2: ["PTP:X1001:X1003 @2026Q1"]}
+- name: indicator 0 with NCCI modifiers on both codes
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [LT]}, {code: X1003, mods: [RT, XU]}]
+  edits: {2: ["PTP:X1001:X1003 @2026Q1"]}
+- name: indicator 9 never fires
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1004}]
+- name: indicator 9 does not fire with a modifier either
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1004, mods: ["59"]}]
+
+- name: indicator 1 with an NCCI modifier on column 2
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, mods: ["59"]}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: indicator 1 with an NCCI modifier on column 1
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [XS]}, {code: X1002}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: indicator 1 with a global surgery modifier
+  date: 2026-02-01
+  lines: [{code: X1001, mods: ["25"]}, {code: X1002}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: indicator 1 with a modifier that is not NCCI-associated
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [TC]}, {code: X1002, mods: ["26"]}]
+  edits: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: indicator 1 with the NCCI modifier in fourth place
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, mods: ["26", "76", GC, "91"]}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+
+- name: same anatomic modifier on both codes
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [LT]}, {code: X1002, mods: [LT]}]
+  edits: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: different anatomic modifiers
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [LT]}, {code: X1002, mods: [RT]}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: same anatomic modifier plus another NCCI modifier on one code
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [LT]}, {code: X1002, mods: [LT, "59"]}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: same anatomic modifier plus a non-NCCI modifier
+  date: 2026-02-01
+  lines: [{code: X1001, mods: [LT]}, {code: X1002, mods: [LT, "26"]}]
+  edits: {2: ["PTP:X1001:X1002 @2026Q1"]}
+- name: same non-anatomic NCCI modifier on both codes
+  date: 2026-02-01
+  lines: [{code: X1001, mods: ["59"]}, {code: X1002, mods: ["59"]}]
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}
+
+- name: 59 on an E&M code does not count
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001}, {code: "99213", mods: ["59"]}]
+  edits: {2: ["PTP:X6001:99213 @2026Q1"]}
+- name: 25 on an E&M code counts
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001}, {code: "99213", mods: ["25"]}]
+  bypassed: {2: ["PTP:X6001:99213 @2026Q1"]}
+- name: 59 on the other code of an E&M pair counts
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001, mods: ["59"]}, {code: "99213"}]
+  bypassed: {2: ["PTP:X6001:99213 @2026Q1"]}
+- name: XU on 77427 does not count
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001}, {code: "77427", mods: [XU]}]
+  edits: {2: ["PTP:X6001:77427 @2026Q1"]}
+- name: XE on an E&M code in column 1 does not count
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: "99499", mods: [XE]}, {code: X6002}]
+  edits: {2: ["PTP:99499:X6002 @2026Q1"]}
+
+- name: an unrelated code with a modifier changes nothing
+  date: 2026-05-01
+  lines: [{code: X2001, mods: ["59"]}, {code: X1007}, {code: X1001, mods: ["59"]}]
+  bypassed: {2: ["PTP:X1001:X1007 @2026Q2"]}
+- name: repeated column 1 code where only one line bypasses
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001, mods: ["59"]}, {code: X6001}, {code: "99213"}]
+  edits: {3: ["PTP:X6001:99213 @2026Q1"]}
+- name: repeated column 1 code where every line bypasses
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001, mods: ["59"]}, {code: X6001, mods: [XS]}, {code: "99213"}]
+  bypassed: {3: ["PTP:X6001:99213 @2026Q1"]}
+- name: same side on one of two column 1 lines
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6001, mods: [LT]}, {code: X6001, mods: [RT]}, {code: "99213", mods: [RT]}]
+  edits: {3: ["PTP:X6001:99213 @2026Q1"]}
+- name: duplicate column 2 lines are judged one by one
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002}, {code: X1002, mods: ["59"]}, {code: X1002}]
+  edits: {2: ["PTP:X1001:X1002 @2026Q1"], 4: ["PTP:X1001:X1002 @2026Q1"]}
+  bypassed: {3: ["PTP:X1001:X1002 @2026Q1"]}
+- name: one column 1 code with two column 2 codes
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1002, mods: ["59"]}, {code: X1003, mods: ["59"]}]
+  edits: {3: ["PTP:X1001:X1003 @2026Q1"]}
+  bypassed: {2: ["PTP:X1001:X1002 @2026Q1"]}

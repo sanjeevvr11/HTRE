@@ -1,0 +1,91 @@
+# MUE: values, line and date of service limits (CLAUDE.md section 3.3)
+- name: MAI 1 at the value
+  date: 2026-02-01
+  lines: [{code: X4001, units: 2}]
+- name: MAI 1 one over the value
+  date: 2026-02-01
+  lines: [{code: X4001, units: 3}]
+  edits: {1: ["MUE:X4001 @2026Q1"]}
+- name: MAI 1 does not add lines up
+  date: 2026-02-01
+  lines: [{code: X4001, units: 2}, {code: X4001, units: 2}]
+- name: MAI 1 flags only the line that is over
+  date: 2026-02-01
+  lines: [{code: X4001, units: 1}, {code: X4001, units: 3}]
+  edits: {2: ["MUE:X4001 @2026Q1"]}
+
+- name: MAI 3 single line at the value
+  date: 2026-02-01
+  lines: [{code: X4002, units: 3}]
+- name: MAI 3 single line over the value
+  date: 2026-02-01
+  lines: [{code: X4002, units: 4}]
+  edits: {1: ["MUE:X4002 @2026Q1"]}
+  groups: [[1]]
+- name: MAI 3 lines that add up to the value
+  date: 2026-02-01
+  lines: [{code: X4002, units: 2}, {code: X4002, units: 1}]
+- name: MAI 3 lines that add up to more flag every line
+  date: 2026-02-01
+  lines: [{code: X4002, units: 2}, {code: Y0001, units: 9}, {code: X4002, units: 1}, {code: X4002, units: 1}]
+  edits: {1: ["MUE:X4002 @2026Q1"], 3: ["MUE:X4002 @2026Q1"], 4: ["MUE:X4002 @2026Q1"]}
+  groups: [[1, 3, 4]]
+- name: MAI 2 lines that add up to the value
+  date: 2026-05-01
+  lines: [{code: X4002, units: 1}, {code: X4002, units: 2}]
+- name: MAI 2 lines that add up to more flag every line
+  date: 2026-05-01
+  lines: [{code: X4002, units: 2}, {code: X4002, units: 2}]
+  edits: {1: ["MUE:X4002 @2026Q2"], 2: ["MUE:X4002 @2026Q2"]}
+  groups: [[1, 2]]
+- name: a modifier does not split or bypass an MUE sum
+  date: 2026-02-01
+  lines: [{code: X4002, units: 2, mods: ["59"]}, {code: X4002, units: 2, mods: ["91"]}]
+  edits: {1: ["MUE:X4002 @2026Q1"], 2: ["MUE:X4002 @2026Q1"]}
+  groups: [[1, 2]]
+- name: units on different dates are not added up
+  date: 2026-02-01
+  lines: [{code: X4002, units: 2}, {code: X4002, units: 2, date: 2026-02-02}]
+- name: units of different providers are not added up
+  date: 2026-02-01
+  lines: [{code: X4002, units: 2}, {code: X4002, units: 2, provider: P2}]
+- name: each date over the value is its own group
+  date: 2026-02-01
+  lines: [{code: X4002, units: 4}, {code: X4002, units: 4, date: 2026-02-02}, {code: X4002, units: 1}]
+  edits: {1: ["MUE:X4002 @2026Q1"], 2: ["MUE:X4002 @2026Q1"], 3: ["MUE:X4002 @2026Q1"]}
+  groups: [[1, 3], [2]]
+
+- name: MUE value 0 fires on one unit
+  date: 2026-02-01
+  lines: [{code: X4003, units: 1}]
+  edits: {1: ["MUE:X4003 @2026Q1"]}
+  groups: [[1]]
+- name: code that left the MUE table in Q2
+  date: 2026-05-01
+  lines: [{code: X4003, units: 50}]
+- name: MUE value raised in Q2
+  date: 2026-04-01
+  lines: [{code: X4001, units: 3}]
+- name: hospital claim has its own MUE value
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X4001, units: 4}, {code: X4001, units: 5}]
+  edits: {2: ["MUE:X4001 @2026Q1"]}
+
+- name: exact duplicate lines
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1001}]
+  edits: {1: ["MUE:X1001 @2026Q1"], 2: ["MUE:X1001 @2026Q1"]}
+  groups: [[1, 2]]
+- name: PTP and MUE edits on one claim
+  date: 2026-02-01
+  lines: [{code: X1001}, {code: X1001}, {code: X1002}]
+  edits: {1: ["MUE:X1001 @2026Q1"], 2: ["MUE:X1001 @2026Q1"], 3: ["PTP:X1001:X1002 @2026Q1"]}
+  groups: [[1, 2]]
+- name: units on a line with a PTP edit still count for the MUE
+  type: OPH
+  date: 2026-02-01
+  lines: [{code: X6002}, {code: X1001, units: 2}, {code: X1001, units: 1, mods: ["59"]}]
+  edits: {2: ["PTP:X6002:X1001 @2026Q1", "MUE:X1001 @2026Q1"], 3: ["MUE:X1001 @2026Q1"]}
+  bypassed: {3: ["PTP:X6002:X1001 @2026Q1"]}
+  groups: [[2, 3]]
