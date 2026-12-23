@@ -1,6 +1,11 @@
 package htre.cli;
 
+import htre.config.EngineConfig;
+import htre.model.Quarter;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -49,5 +54,45 @@ final class Options {
 
     Path path(String name, Path otherwise) {
         return has(name) ? Path.of(get(name)) : otherwise;
+    }
+
+    int positive(String name, int otherwise) {
+        if (!has(name)) {
+            return otherwise;
+        }
+        try {
+            int value = Integer.parseInt(get(name));
+            if (value > 0) {
+                return value;
+            }
+        } catch (NumberFormatException e) {
+            // Reported below.
+        }
+        throw new UsageException(name + " must be 1 or more");
+    }
+
+    /** Quarters separated by commas. */
+    List<Quarter> quarters(String name, List<Quarter> otherwise) {
+        if (!has(name)) {
+            return otherwise;
+        }
+        List<Quarter> quarters = new ArrayList<>();
+        for (String quarter : get(name).split(",")) {
+            try {
+                quarters.add(Quarter.parse(quarter));
+            } catch (IllegalArgumentException e) {
+                throw new UsageException(e.getMessage());
+            }
+        }
+        return quarters;
+    }
+
+    /** The file given with --config, or config/engine.yaml. */
+    EngineConfig config() throws IOException {
+        Path file = path("--config", EngineConfig.DEFAULT_FILE);
+        if (!Files.exists(file)) {
+            throw new IOException("cannot find " + file + ". Run htre from the repo root");
+        }
+        return EngineConfig.read(file);
     }
 }

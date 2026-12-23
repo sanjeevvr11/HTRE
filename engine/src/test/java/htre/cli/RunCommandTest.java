@@ -90,6 +90,15 @@ class RunCommandTest {
     }
 
     @Test
+    void benchTimesBothWaysAndLeavesNoFile() {
+        int code = htre("bench", "--in", input.toString(), "--tables", folder.toString(), "--config",
+                "../config/engine.yaml", "--quarters", "2026Q1,2026Q2", "--runs", "2", "--threads", "2");
+        assertThat(code).as(err.toString(UTF_8)).isZero();
+        assertThat(out.toString(UTF_8)).contains("end to end").contains("checks only")
+                .contains("lines in 3, out 3; PTP edits 1, MUE edits 1, bypassed 0").containsPattern("sha256 [0-9a-f]{64}");
+    }
+
+    @Test
     void reportsBadInput() throws IOException {
         assertThat(htre("run", "--in", "x")).isEqualTo(2);
         assertThat(run("--threads", "0")).isEqualTo(2);

@@ -1,6 +1,5 @@
 package htre.cli;
 
-import htre.config.EngineConfig;
 import htre.model.ClaimType;
 import htre.model.Quarter;
 import htre.store.TableLoader;
@@ -45,7 +44,7 @@ final class TablesCommand {
         };
         Options options = Options.parse(args.subList(1, args.size()), allowed, Set.of());
         Path tables = options.has("--tables") ? options.required("--tables")
-                : RunCommand.config(EngineConfig.DEFAULT_FILE).tablesDir();
+                : options.config().tablesDir();
         if (action.equals("build")) {
             Path raw = options.path("--raw", DEFAULT_RAW);
             build(new RawTables(raw), raw, tables);

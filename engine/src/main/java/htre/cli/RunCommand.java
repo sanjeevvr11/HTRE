@@ -15,7 +15,6 @@ import java.io.OutputStream;
 import java.io.PrintStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -40,10 +39,9 @@ final class RunCommand {
                 Set.of("--in", "--out", "--quarters", "--threads", "--tables", "--config"), Set.of("--trace"));
         Path input = options.required("--in");
         Path output = options.required("--out");
-        EngineConfig config = config(options.path("--config", EngineConfig.DEFAULT_FILE));
-        int threads = options.has("--threads") ? threads(options.get("--threads")) : config.threads();
-        List<Quarter> quarters = options.has("--quarters") ? quarters(options.get("--quarters"))
-                : config.preloadQuarters();
+        EngineConfig config = options.config();
+        int threads = options.positive("--threads", config.threads());
+        List<Quarter> quarters = options.quarters("--quarters", config.preloadQuarters());
 
         try (ClaimReader reader = new ClaimReader(input)) {
             long start = System.nanoTime();
@@ -63,37 +61,6 @@ final class RunCommand {
                 throw new IOException("lines in and out differ, so " + output + " is incomplete");
             }
         }
-    }
-
-    static EngineConfig config(Path file) throws IOException {
-        if (!Files.exists(file)) {
-            throw new IOException("cannot find " + file + ". Run htre from the repo root");
-        }
-        return EngineConfig.read(file);
-    }
-
-    private static int threads(String text) {
-        try {
-            int threads = Integer.parseInt(text);
-            if (threads > 0) {
-                return threads;
-            }
-        } catch (NumberFormatException e) {
-            // Reported below.
-        }
-        throw new UsageException("--threads must be 1 or more");
-    }
-
-    private static List<Quarter> quarters(String text) {
-        List<Quarter> quarters = new ArrayList<>();
-        for (String quarter : text.split(",")) {
-            try {
-                quarters.add(Quarter.parse(quarter));
-            } catch (IllegalArgumentException e) {
-                throw new UsageException(e.getMessage());
-            }
-        }
-        return quarters;
     }
 
     private void report(RunCounts counts, double seconds, int threads) {
