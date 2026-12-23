@@ -133,7 +133,7 @@ final class ReloadDemoCommand {
         }
 
         @Override
-        public void beforeRead(RunCounts soFar) throws InterruptedException {
+        public boolean beforeRead(RunCounts soFar) throws InterruptedException {
             if (load == null && time() >= loadAfter) {
                 load = reloader.load(added);
             }
@@ -141,6 +141,7 @@ final class ReloadDemoCommand {
             if (ahead > 0) {
                 Thread.sleep((long) (ahead * 1000));
             }
+            return true;
         }
 
         @Override

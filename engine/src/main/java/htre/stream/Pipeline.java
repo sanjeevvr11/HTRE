@@ -48,9 +48,11 @@ public final class Pipeline {
         Queue<Future<Batch>> inProgress = new ArrayDeque<>();
         ExecutorService workers = Executors.newFixedThreadPool(threads);
         try {
-            listener.beforeRead(total);
-            for (ClaimChunk next = in.next(); next != null; next = in.next()) {
-                ClaimChunk chunk = next;
+            while (listener.beforeRead(total)) {
+                ClaimChunk chunk = in.next();
+                if (chunk == null) {
+                    break;
+                }
                 total.linesIn += chunk.rows();
                 inProgress.add(workers.submit(() -> check(chunk)));
                 while (inProgress.size() == threads * CHUNKS_PER_THREAD
@@ -58,7 +60,6 @@ public final class Pipeline {
                     write(inProgress.remove(), out, total);
                     listener.afterWrite(total);
                 }
-                listener.beforeRead(total);
             }
             while (!inProgress.isEmpty()) {
                 write(inProgress.remove(), out, total);

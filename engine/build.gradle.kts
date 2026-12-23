@@ -11,6 +11,8 @@ repositories {
 
 dependencies {
     implementation("it.unimi.dsi:fastutil:8.5.19")
+    implementation("io.javalin:javalin:7.3.0")
+    implementation("org.slf4j:slf4j-nop:2.0.20")
     implementation("com.fasterxml.jackson.dataformat:jackson-dataformat-yaml:2.23.1")
 
     testImplementation(platform("org.junit:junit-bom:5.14.5"))
@@ -51,5 +53,6 @@ tasks.test {
     // Tests read these from the repo root, so a change there must run them again.
     inputs.dir("../testdata/mini_tables")
     inputs.dir("../config")
+    inputs.dir("../ui")
     testLogging { events("passed", "skipped", "failed") }
 }

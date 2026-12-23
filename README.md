@@ -15,6 +15,16 @@ python3 -m venv .venv
 
 On Windows, use WSL, or `.venv\Scripts\python` in place of `.venv/bin/python` and `gradlew.bat` in place of `./gradlew`.
 
+## Web page
+
+```bash
+(cd engine && ./gradlew run --args="serve")
+```
+
+Open http://localhost:8080. The page streams claims and loads a new quarter while they run, looks up claims, writes custom rules and compares quarters.
+Without the CMS files it shows made-up tables and claims, so it works right after cloning. Add `--port 8081` or `--demo` after `serve` to change the port
+or to use the made-up data anyway. Only your own computer can open the page.
+
 ## Data
 
 ```bash

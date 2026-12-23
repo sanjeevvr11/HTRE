@@ -24,6 +24,11 @@ public final class RegistryHolder implements Supplier<VersionRegistry> {
         return current.updateAndGet(registry -> registry.with(added));
     }
 
+    /** Goes back to these tables in one step. The custom rules stay as they are. */
+    public VersionRegistry setTables(VersionRegistry tables) {
+        return current.updateAndGet(registry -> tables.withCustomRules(registry.customRules()));
+    }
+
     /** Replaces the custom rules in one step. The tables stay as they are. */
     public VersionRegistry setCustomRules(List<CompiledRule> rules) {
         return current.updateAndGet(registry -> registry.withCustomRules(rules));

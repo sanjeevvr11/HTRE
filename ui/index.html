@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HTRE claims editing</title>
+  <link rel="icon" href="icon.svg">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <h1>HTRE <span>claims editing engine</span></h1>
+    <nav role="tablist" aria-label="Views">
+      <button role="tab" id="tab-stream" aria-controls="stream">Stream</button>
+      <button role="tab" id="tab-inspector" aria-controls="inspector">Claim inspector</button>
+      <button role="tab" id="tab-rules" aria-controls="rules">Rule editor</button>
+      <button role="tab" id="tab-release" aria-controls="release">Release analyzer</button>
+    </nav>
+  </header>
+  <p id="demo-note" class="note" hidden>These are made-up tables and claims. Prepare the CMS data as the README describes to see real ones.</p>
+  <p id="connection" class="note bad" role="alert" hidden>The engine does not answer. Check that <code>htre serve</code> is still running.</p>
+  <main>
+    <section id="stream" role="tabpanel" aria-labelledby="tab-stream" hidden></section>
+    <section id="inspector" role="tabpanel" aria-labelledby="tab-inspector" hidden></section>
+    <section id="rules" role="tabpanel" aria-labelledby="tab-rules" hidden></section>
+    <section id="release" role="tabpanel" aria-labelledby="tab-release" hidden></section>
+  </main>
+</body>
+</html>

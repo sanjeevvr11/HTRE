@@ -153,12 +153,13 @@ class HotReloaderTest {
         List<CompletableFuture<HotReloader.Loaded>> loads = new ArrayList<>();
         RunListener reloading = new RunListener() {
             @Override
-            public void beforeRead(RunCounts soFar) {
+            public boolean beforeRead(RunCounts soFar) {
                 loads.add(reloader.load(Q1));
                 if (soFar.linesOut() >= CLAIMS / 2) {
                     loads.add(reloader.load(Q2));
                     loads.getLast().join();
                 }
+                return true;
             }
         };
         RunCounts[] counts = new RunCounts[1];
