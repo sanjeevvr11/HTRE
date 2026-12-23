@@ -1,7 +1,7 @@
 # Benchmark
 
 **1,000,002 claim lines take about 1.6 s in a new process, and about 3.2 s from start to finish of the program, with Java startup and loading the tables.** The limit is
-60 s. This is our 4-core cloud container with the CMS tables. The team laptop takes 0.50 s with made-up data of the same size, tables already loaded.
+60 s. This is our 4-core cloud container with the CMS tables. The team laptop takes 0.42 s in a new process with made-up data of the same size, tables already loaded.
 
 ## What is measured
 
@@ -44,14 +44,23 @@ Memory is not a limit: a 1 GB heap gives the same speed.
 CMS refuses downloads from the laptop's network, so this is `htre bench --made-up`, described below. Measured on 2026-12-23.
 
 - **Machine:** Apple M4 Pro, 12 logical cores, macOS, Java 21, 6.4 GB heap
-- **Input:** 1,000,000 made-up lines, 58.6 MB, with four quarters loaded (16 tables in 0.33 s)
+- **Input:** 1,000,000 made-up lines, 58.6 MB, with four quarters loaded (16 tables in 0.26 to 0.33 s)
+
+Five runs, each in a new process (12 threads). This is the number to quote:
+
+| | Fastest | Median | Slowest | Median lines per second |
+|---|---:|---:|---:|---:|
+| End to end | 0.36 s | 0.42 s | 0.58 s | 2.40 million |
+| Checks only | 0.06 s | 0.06 s | 0.06 s | 16.8 million |
+
+An earlier measurement with five runs in one process shows how much faster it gets once Java has warmed up:
 
 | 12 threads, 5 runs | First run | Median | Median lines per second |
 |---|---:|---:|---:|
 | End to end | 0.50 s | 0.15 s | 6.72 million |
 | Checks only | 0.07 s | 0.06 s | 16.5 million |
 
-The results have the same SHA-256 (`78c78558…`) as on the cloud container.
+Every run read and wrote 1,000,000 lines, and the results have the same SHA-256 (`78c78558…`) as on the cloud container. These times come from the program's own timer.
 
 ## Without the CMS files
 

@@ -15,7 +15,7 @@ All claims are synthetic. No real patient data is used.
 
 | | Data | Result |
 |---|---|---|
-| Speed on a laptop (Apple M4 Pro) | 1,000,000 made-up lines, made-up tables as large as the CMS ones | **0.50 s** first run, 0.15 s median |
+| Speed on a laptop (Apple M4 Pro) | 1,000,000 made-up lines, made-up tables as large as the CMS ones | **0.42 s** in a new process (median of 5 runs) |
 | Speed on a 4-core cloud machine | 1,000,002 SynPUF lines, CMS tables | **1.6 s** in a new process, 3.2 s from start to finish of the program (medians) |
 | Precision and recall against a second implementation | 215,129 edits on 1,000,002 lines, CMS tables | **100% and 100%** |
 | Hand-written edge cases | 75 cases, made-up tables | **75 right** |

@@ -10,7 +10,7 @@
 - `docs/BENCHMARK.md`
 
 ### Acceptance checks
-- **1M lines in under 60 s:** 1.22 s on the first run and 0.48 s median, end to end, on our 4-core container. Your laptop, measured on 2026-12-23 with made-up data: 0.50 s and 0.15 s.
+- **1M lines in under 60 s:** 1.22 s on the first run and 0.48 s median, end to end, on our 4-core container. Your laptop, measured on 2026-12-23 with made-up data: 0.50 s and 0.15 s. Later that day, five new processes took 0.42 s (median).
 - **Identical results:** the output is byte-identical to the Phase 3 engine, for four quarters and for five quarters with the trace.
 - **Tests:** all 203 Java tests and 84 Python tests pass, and `tools/accuracy.py` still finds no mismatch.
 
