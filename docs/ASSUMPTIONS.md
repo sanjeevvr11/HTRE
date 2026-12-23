@@ -15,6 +15,8 @@ Checked against CMS documents on 2026-12-23. "Status" says what the source suppo
 | A-09 | A quarter's PTP table needs only the edits that can apply in that quarter | Follows from CLAUDE.md section 3.4 | No |
 | A-10 | If several lines have the column 1 code, one of them without a bypass is enough to fire the edit | Our reading, CMS does not say | No |
 | A-11 | PTP and MUE are checked independently, so a line denied by a PTP edit still counts its units for the MUE | Our reading, CMS does not say | No |
+| A-12 | Custom rules run next to the CMS checks and never replace them | Our choice, the problem statement does not say | No |
+| A-13 | Two quarters are compared by the rules active in them, and claims are replayed with moved dates | Our choice | No |
 
 ## A-01: pairs are matched inside one claim
 

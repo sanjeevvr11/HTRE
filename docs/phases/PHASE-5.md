@@ -1,4 +1,4 @@
-## Phase 5 — Throughput — DONE, except the run on your laptop
+## Phase 5 — Throughput — DONE
 
 ### What was built
 - `htre bench`: times whole runs and the checks alone, prints the machine, and fails if a run loses lines or changes results.
@@ -10,7 +10,7 @@
 - `docs/BENCHMARK.md`
 
 ### Acceptance checks
-- **1M lines in under 60 s:** 1.22 s on the first run and 0.48 s median, end to end, on our 4-core container. **Your laptop still has to be measured.**
+- **1M lines in under 60 s:** 1.22 s on the first run and 0.48 s median, end to end, on our 4-core container. Your laptop, measured on 2026-12-23 with made-up data: 0.50 s and 0.15 s.
 - **Identical results:** the output is byte-identical to the Phase 3 engine, for four quarters and for five quarters with the trace.
 - **Tests:** all 203 Java tests and 84 Python tests pass, and `tools/accuracy.py` still finds no mismatch.
 
@@ -20,7 +20,7 @@
 - **One thread per core** is the fastest setting, so the default is unchanged.
 
 ### Known gaps / risks carried forward
-- **No laptop number yet.** `docs/BENCHMARK.md` has a place for it.
+- **The laptop number is for made-up data,** because CMS refuses downloads from its network. See `docs/BENCHMARK.md`.
 - From before: the repo is still public, and the AMA license question for the organizers is open.
 
 ### Test it locally (copy-paste, from repo root)

@@ -1,7 +1,7 @@
 # Benchmark
 
 **1,000,002 claim lines take 1.2 s end to end on the first run, and about 0.5 s once Java has warmed up.** The limit is 60 s. This is our 4-core
-cloud container. The run on the team laptop is still to be added below.
+cloud container with the CMS tables. The team laptop takes 0.50 s and 0.15 s with made-up data of the same size.
 
 ## What is measured
 
@@ -39,7 +39,19 @@ From program start to the last result of the first run: 2.75 s, of which 1.20 s 
 One thread per core is best, which is the default (`threads: 0` in `config/engine.yaml`). Times vary by about 10 to 20% between runs.
 Memory is not a limit: a 1 GB heap gives the same speed.
 
-**Laptop:** not measured yet.
+## On the laptop, with made-up data
+
+CMS refuses downloads from the laptop's network, so this is `htre bench --made-up`, described below. Measured on 2026-12-23.
+
+- **Machine:** Apple M4 Pro, 12 logical cores, macOS, Java 21, 6.4 GB heap
+- **Input:** 1,000,000 made-up lines, 58.6 MB, with four quarters loaded (16 tables in 0.33 s)
+
+| 12 threads, 5 runs | First run | Median | Median lines per second |
+|---|---:|---:|---:|
+| End to end | 0.50 s | 0.15 s | 6.72 million |
+| Checks only | 0.07 s | 0.06 s | 16.5 million |
+
+The results have the same SHA-256 (`78c78558…`) as on the cloud container.
 
 ## Without the CMS files
 

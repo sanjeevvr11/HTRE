@@ -1,7 +1,7 @@
 # Data
 
 Nothing under `data/` is committed except `SOURCES.md`, which lists each file's URL and SHA-256.
-Get the files with `python tools/download.py`, and see what is missing with `python tools/download.py --check`.
+Prepare everything with `python tools/prepare_data.py`, get only the files with `python tools/download.py`, and see what is missing with `python tools/download.py --check`.
 
 ## Quarters and date offset
 

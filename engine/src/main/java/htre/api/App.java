@@ -39,6 +39,15 @@ public final class App {
         return server;
     }
 
+    /**
+     * Writes the made-up tables and claims that the page uses without the CMS files.
+     *
+     * @return the folder that holds "tables" and "claims"
+     */
+    public static Path writeDemoData() throws IOException {
+        return DemoData.prepare().tables().getParent();
+    }
+
     /** Whether the CMS tables and at least one claim file are there. */
     private static boolean isPrepared(EngineConfig config) throws IOException {
         List<Quarter> quarters = new Snapshots(config.tablesDir()).quarters(ClaimType.PRA);

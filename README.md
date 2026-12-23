@@ -1,130 +1,175 @@
 # HTRE: High-Throughput Rules Engine
 
-A time-aware claims editing engine that applies CMS NCCI edits (PTP code pairs and MUE unit limits) to synthetic Medicare
-claims. It is being built in phases; the plan is in [CLAUDE.md](CLAUDE.md).
+HTRE checks Medicare claim lines against the CMS NCCI coding edits and explains every edit it fires. It was built for Shaastra 2027, problem statement 3
+(EXL x IIT Madras).
 
-## Setup
+- **Code pairs (PTP) and unit limits (MUE)** are checked with the official rules for modifiers and adjudication indicators.
+- **The date of service picks the tables.** Several quarters are loaded side by side, and every edit names its rule and table version.
+- **A new quarter loads while claims are running,** without stopping or losing a line.
+- **Rule editor:** write a rule in plain language, see which other rules it conflicts with, and simulate it before publishing.
+- **Release analyzer:** see what a new quarter changes, and which claims get another result.
 
-You need Java 21 and Python 3.11 or newer.
+All claims are synthetic. No real patient data is used.
 
-```bash
-python3 -m venv .venv
-.venv/bin/pip install -r tools/requirements.txt
-(cd engine && ./gradlew build)
-```
+## Results
 
-On Windows, use WSL, or `.venv\Scripts\python` in place of `.venv/bin/python` and `gradlew.bat` in place of `./gradlew`.
+| | Data | Result |
+|---|---|---|
+| Speed on a laptop (Apple M4 Pro) | 1,000,000 made-up lines, made-up tables as large as the CMS ones | **0.50 s** first run, 0.15 s median |
+| Speed on a 4-core cloud machine | 1,000,002 SynPUF lines, CMS tables | **1.22 s** first run, 0.48 s median |
+| Precision and recall against a second implementation | 215,129 edits on 1,000,002 lines, CMS tables | **100% and 100%** |
+| Hand-written edge cases | 75 cases, made-up tables | **75 right** |
+| Edge cases around rules that changed in 2027Q1 | 276,576 generated claims, CMS tables | **All right** |
+| Changes found in 2027Q1 | 12 change lists published by CMS | **All 12 identical** |
 
-## Web page
+The time limit is 60 s. The times include reading the file, all checks and writing every result, but not loading the tables.
+[BENCHMARK.md](docs/BENCHMARK.md) and [ACCURACY.md](docs/ACCURACY.md) explain the numbers and what they do not prove.
 
-```bash
-(cd engine && ./gradlew run --args="serve")
-```
+## Quick start, without CMS data
 
-Open http://localhost:8080. The page streams claims and loads a new quarter while they run, looks up claims, writes custom rules and compares quarters.
-Without the CMS files it shows made-up tables and claims, so it works right after cloning. Add `--port 8081` or `--demo` after `serve` to change the port
-or to use the made-up data anyway. Only your own computer can open the page.
+You need Java 21, Python 3.11 or newer, and git. This takes a few minutes and works anywhere, because it uses made-up tables and claims.
+Run the commands one at a time, in the repo folder.
 
-## Data
-
-```bash
-.venv/bin/python tools/download.py          # files that need no license
-.venv/bin/python tools/download.py --check  # what is present, and how to get the rest
-```
-
-If CMS answers with 403, it refuses your network or location. The web page and `htre bench --made-up` work without these files.
-
-The PTP files need you to accept the AMA CPT license. [docs/DATA.md](docs/DATA.md) explains this and describes every file.
-
-## Tables
-
-Turn the CMS files into fast binary snapshots, then see what is loaded. Run these from the repo root:
+**1. Build the engine and run its tests**
 
 ```bash
-(cd engine && ./gradlew installDist)
-engine/build/install/htre/bin/htre tables build
-engine/build/install/htre/bin/htre tables info
+cd engine
+
+./gradlew build installDist
+
+cd ..
 ```
 
-On Windows without WSL, use `engine\build\install\htre\bin\htre.bat`.
-
-To try it without the CMS files, use the small synthetic tables: add `--raw testdata/mini_tables --tables /tmp/mini` to `build`
-and `--tables /tmp/mini` to `info`.
-
-## Claims
-
-Turn SynPUF into claim files with synthetic units and modifiers and injected edits. This takes about a minute and 3 GB of temporary disk space:
+**2. Open the web page**
 
 ```bash
-.venv/bin/python tools/prep_claims.py
-.venv/bin/python tools/gen_claims.py
+engine/build/install/htre/bin/htre serve
 ```
 
-The files land in `data/claims/`: `claims_1m.tsv`, `claims_small.tsv`, and a manifest of the injected edits for each.
+Open http://localhost:8080. Stop it with Ctrl+C. [DEMO.md](docs/DEMO.md) is a 5-minute tour. Without CMS data the page says that it shows made-up data.
+Only your own computer can open it. If the port is taken, add `--port 8081`.
 
-## Run
-
-```bash
-engine/build/install/htre/bin/htre run --in data/claims/claims_1m.tsv --out data/claims/results.jsonl
-```
-
-Each claim line gives one JSON result, in input order, with the rule and table version of every edit. Add `--trace` to see why each matching rule
-fired or not. `--quarters 2026Q1,2026Q2` picks other table versions than `preload_quarters` in `config/engine.yaml`.
-
-## Benchmark
-
-```bash
-engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
-```
-
-1M lines take about 0.5 s end to end on 4 cloud cores, and 1.2 s on the first run. See [docs/BENCHMARK.md](docs/BENCHMARK.md).
-
-Without the CMS files, use made-up tables and claims of the same size. This measures speed, not accuracy:
+**3. Measure the speed with 1,000,000 lines**
 
 ```bash
 engine/build/install/htre/bin/htre bench --made-up
 ```
 
-## Hot reload
+**4. Load a quarter while claims are running**
+
+```bash
+engine/build/install/htre/bin/htre demo-data
+
+engine/build/install/htre/bin/htre reload-demo --in data/demo/claims/claims_demo.tsv --tables data/demo/tables --quarters 2026Q1 --load 2026Q2 --load-after 1
+```
+
+It ends with `0 wrong lines`, after comparing every line with a run on the old tables and a run on all tables.
+
+**5. See what a new quarter changes**
+
+```bash
+engine/build/install/htre/bin/htre diff --from 2026Q1 --to 2026Q2 --in data/demo/claims/claims_demo.tsv --tables data/demo/tables
+```
+
+**6. Check the accuracy and run the Python tests**
+
+```bash
+python3 -m venv .venv
+
+.venv/bin/pip install -r tools/requirements.txt
+
+.venv/bin/python tools/accuracy.py --edge-cases-only
+
+.venv/bin/python -m pytest tools/tests
+```
+
+**On Windows,** use WSL. Without WSL, use `.\gradlew.bat`, `engine\build\install\htre\bin\htre.bat` and `.venv\Scripts\python` instead.
+
+## With the CMS data
+
+This needs about 5 GB of free disk space and 5 to 10 minutes. The code pair files contain AMA CPT content, so CMS asks you to accept a license first. Read it on
+[a CMS download page](https://www.cms.gov/license/ama?file=/files/zip/medicare-ncci-2026q4-practitioner-ptp-edits-ccipra-v323r0-f1.zip).
+
+**CMS refuses downloads from some places.** We saw "Access Denied" from a network in India, also in a browser. If you get a 403 error, use the quick start above.
+
+**1. Prepare everything with one command**
+
+```bash
+.venv/bin/python tools/prepare_data.py --accept-ama-license
+```
+
+This downloads the tables and the DE-SynPUF claims, writes fast table files, and makes `claims_1m.tsv` and `claims_small.tsv` in `data/claims/`.
+[DATA.md](docs/DATA.md) describes every file and every change we make to the claims.
+
+**2. Use it**
+
+Check 1,000,002 lines and write one JSON result per line:
+
+```bash
+engine/build/install/htre/bin/htre run --in data/claims/claims_1m.tsv --out data/claims/results.jsonl
+```
+
+Measure the speed:
+
+```bash
+engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
+```
+
+Load 2027Q1 while claims are running:
 
 ```bash
 engine/build/install/htre/bin/htre reload-demo --in data/claims/claims_1m.tsv
 ```
 
-This streams claims for about 10 s and loads 2027Q1 after 3 s without stopping. Then it compares every line with a run on the old tables and a run on all tables.
+Compare 2026Q4 with 2027Q1, and with the lists from CMS:
+
+```bash
+engine/build/install/htre/bin/htre diff --from 2026Q4 --to 2027Q1 --in data/claims/claims_1m.tsv
+```
+
+Check the accuracy against every source of expected edits:
+
+```bash
+.venv/bin/python tools/accuracy.py
+```
+
+Open the web page, now with the CMS tables:
+
+```bash
+engine/build/install/htre/bin/htre serve
+```
+
+`htre` without a command lists all commands and options. Add `--trace` to `run` to see why each rule fired or not.
 
 ## Custom rules
 
+Write a rule on the web page, or here:
+
 ```bash
 engine/build/install/htre/bin/htre rules draft "deny 97140 with 97530 unless modifier 59 from April 1, 2026"
+
 engine/build/install/htre/bin/htre rules check
-engine/build/install/htre/bin/htre rules simulate R-101 --in data/claims/claims_small.tsv
+
 engine/build/install/htre/bin/htre rules publish R-101
 ```
 
-A published rule runs in every `htre run`, unless you add `--no-rules`. The format and all commands are in [docs/RULES.md](docs/RULES.md).
-
-## What a new quarter changes
-
-```bash
-engine/build/install/htre/bin/htre diff --from 2026Q4 --to 2027Q1 --in data/claims/claims_1m.tsv --out data/claims/diff.json
-```
-
-This lists every changed rule, compares the changes with the lists that CMS publishes, and shows which claims get another result. Our numbers are in
-[docs/RELEASES.md](docs/RELEASES.md).
-
-## Accuracy
+`draft` prints the ID of the new rule. A published rule runs in every `htre run`, unless you add `--no-rules`. Plain language works without any AI model, with
+[fixed phrases](docs/RULES.md). For free wording, install [Ollama](https://ollama.com) and get the model once:
 
 ```bash
-.venv/bin/python tools/accuracy.py --edge-cases-only   # hand-written and generated cases, no CMS data needed
-.venv/bin/python tools/accuracy.py                     # adds injected claims, the oracle and the changes in 2027Q1
+ollama pull qwen2.5:7b-instruct
 ```
 
-The engine agrees with the oracle on all 215,129 fired edits of the 1M-line file. [docs/ACCURACY.md](docs/ACCURACY.md) has the numbers and what they do not prove.
+## Documents
 
-## Tests
-
-```bash
-(cd engine && ./gradlew test)
-.venv/bin/python -m pytest tools/tests
-```
+| | |
+|---|---|
+| [ARCHITECTURE.md](docs/ARCHITECTURE.md) | How the parts work together |
+| [ASSUMPTIONS.md](docs/ASSUMPTIONS.md) | How we read the CMS rules, with sources |
+| [DATA.md](docs/DATA.md) | Files, date shift and synthetic fields |
+| [ACCURACY.md](docs/ACCURACY.md) | Precision and recall, and how they were measured |
+| [BENCHMARK.md](docs/BENCHMARK.md) | Speed, and what is included |
+| [RELEASES.md](docs/RELEASES.md) | What each quarter changes |
+| [RULES.md](docs/RULES.md) | The format of custom rules |
+| [DEMO.md](docs/DEMO.md) | A 5-minute demo |
+| [AI_DISCLOSURE.md](docs/AI_DISCLOSURE.md) | How AI was used |

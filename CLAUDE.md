@@ -43,6 +43,7 @@ git pull
 <one or two lines on Phase N+1. Not started.>
 ```
 
+Write commands one per line, with a blank line between them (changed by chat, 2026-12-23), in messages and in the docs.
 The test commands must work on a fresh clone after `git pull` on **macOS/Linux** (bash/zsh).
 Mention a Windows (PowerShell/WSL) alternative wherever a command differs.
 
@@ -252,10 +253,11 @@ htre/
 │     ├─ rules/                 # custom rule DSL, validator, versioning, conflict + witness finder, impact sim
 │     ├─ release/               # quarter diff + impact analyzer
 │     ├─ api/                   # web server, live stream run, made-up demo data
-│     └─ cli/                   # Main: run, bench, reload-demo, rules, diff, serve
+│     └─ cli/                   # Main: run, bench, reload-demo, rules, diff, serve, demo-data
 │  └─ src/test/java/htre/   # JUnit tests
 ├─ tools/                       # Python
 │  ├─ requirements.txt
+│  ├─ prepare_data.py           # one command: download, table files, claim files
 │  ├─ download.py
 │  ├─ cms_tables.py             # reads raw CMS tables in Python, separate from the Java parser
 │  ├─ claims_format.py          # claim file format and schema check
@@ -279,6 +281,7 @@ htre/
 │  ├─ ACCURACY.md
 │  ├─ BENCHMARK.md
 │  ├─ AI_DISCLOSURE.md
+│  ├─ DEMO.md                  # 5-minute demo
 │  └─ phases/PHASE-<N>.md
 └─ data/                        # git-ignored except SOURCES.md and .gitkeep
    ├─ raw/  processed/  tables/  claims/
@@ -397,15 +400,15 @@ Single page served by Javalin, four tabs:
 ---
 
 ## 8. Definition of done (whole project)
-- [ ] 1M lines processed in < 60 s on a laptop, with the real checks, documented in BENCHMARK.md
-- [ ] Precision/recall reported per edit type against an independent expected-edit set
-- [ ] Correct version per line by DOS; hot reload with in == out proven by tests and the demo
-- [ ] Modifier bypass and MAI handled per Section 3, with tests
-- [ ] Rule editor: NL → DSL, versioning, conflict witnesses, impact simulation
-- [ ] Release Impact Analyzer working on real consecutive quarters
-- [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
+- [x] 1M lines processed in < 60 s on a laptop, with the real checks, documented in BENCHMARK.md (the laptop run uses made-up tables of CMS size, because CMS blocks its network)
+- [x] Precision/recall reported per edit type against an independent expected-edit set
+- [x] Correct version per line by DOS; hot reload with in == out proven by tests and the demo
+- [x] Modifier bypass and MAI handled per Section 3, with tests
+- [x] Rule editor: NL → DSL, versioning, conflict witnesses, impact simulation (not yet tried with a real Ollama model)
+- [x] Release Impact Analyzer working on real consecutive quarters
+- [x] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **8 and 9 done**, waiting for approval to start 10
-- Last report: `docs/phases/PHASE-9.md`
-- Open: the benchmark run on my laptop (`htre bench`, see `docs/BENCHMARK.md`), and a test of the rule editor with a real Ollama model
+- Phase: **all phases done** (10 approved by chat, 2026-12-23). Next: the redesign of the web page, in its own thread
+- Last report: `docs/phases/PHASE-10.md`
+- Open: a test of the rule editor with a real Ollama model, and the AMA license question for the organizers
