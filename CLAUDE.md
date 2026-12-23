@@ -11,8 +11,9 @@
 These rules matter more than any single feature.
 
 ### 0.1 Phase gating (strict)
-- The build is split into **phases (Section 7)**. Work on **one phase at a time**.
-- When a phase is done, **STOP**. Do not start the next phase, not even "just the scaffolding",
+- The build is split into **phases (Section 7)**. Work on **two phases at one go** (changed by chat, 2026-12-23):
+  2+3, 4+5, 6+7, 8+9, then 10. Finish and report the first phase before starting the second.
+- When both phases are done, **STOP**. Do not start the next pair, not even "just the scaffolding",
   until I reply with an explicit approval like `approved`, `go`, or `start phase N`.
 - If I reply with fixes instead of approval, do the fixes inside the current phase, commit them,
   and give me an updated summary. Then stop again.
@@ -21,8 +22,7 @@ These rules matter more than any single feature.
 When a phase is complete, do all of the following:
 1. Run the full test suite and the phase's own checks. Everything must pass. If something fails, fix it or say clearly what is broken.
 2. Write `docs/phases/PHASE-<N>.md` with the report below, commit it, and push.
-3. Tag the commit: `git tag phase-<N> && git push origin phase-<N>`.
-4. Print the same report in chat:
+3. Give me the report in chat, one message for the pair of phases. No git tags (dropped 2026-12-23). The report format:
 
 ```
 ## Phase <N> — <name> — DONE
@@ -397,5 +397,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **1, done** (2026-12-23). Report: `docs/phases/PHASE-1.md`
-- Waiting for: my approval to start Phase 2
+- Phase: **2 and 3, in progress** (approved together, 2026-12-23)
+- Last report: `docs/phases/PHASE-1.md`
