@@ -57,7 +57,7 @@ public final class Hcpcs {
     }
 
     // Character.digit would also accept non-ASCII digits.
-    private static int digit(char c) {
+    static int digit(char c) {
         if (c >= '0' && c <= '9') {
             return c - '0';
         }
