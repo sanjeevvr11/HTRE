@@ -2,17 +2,38 @@ package htre.cli;
 
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.PrintStream;
 import java.io.UncheckedIOException;
+import java.util.List;
 import java.util.Properties;
 
-/** Command-line entry point. Later phases add subcommands (tables, run, bench, reload-demo, diff). */
+/** Command-line entry point. Later phases add subcommands (run, bench, reload-demo, diff). */
 public final class Main {
 
     private Main() {
     }
 
     public static void main(String[] args) {
-        System.out.println(versionLine());
+        System.exit(run(args, System.out, System.err));
+    }
+
+    /** @return the exit code: 0 for success, 1 for a failure, 2 for a wrong command line */
+    static int run(String[] args, PrintStream out, PrintStream err) {
+        List<String> all = List.of(args);
+        try {
+            switch (all.isEmpty() ? "" : all.getFirst()) {
+                case "" -> out.print(versionLine() + "\n\nCommands:\n" + TablesCommand.USAGE);
+                case "tables" -> new TablesCommand(out).run(all.subList(1, all.size()));
+                default -> throw new UsageException("unknown command " + all.getFirst());
+            }
+            return 0;
+        } catch (UsageException e) {
+            err.print("error: " + e.getMessage() + "\n\nCommands:\n" + TablesCommand.USAGE);
+            return 2;
+        } catch (IOException e) {
+            err.println("error: " + e.getMessage());
+            return 1;
+        }
     }
 
     static String versionLine() {
