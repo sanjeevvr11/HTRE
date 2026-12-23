@@ -1,0 +1,8 @@
+"Synthetic test data, not CMS content.
+The codes are made up, and this note spans lines, as in the CMS files.",,,
+"HCPCS/
+CPT Code",Practitioner Services MUE Values,MUE Adjudication Indicator,MUE Rationale
+X1001,1,2 Date of Service Edit: Policy,Code Descriptor / CPT Instruction
+X4001,3,1 Line Edit,Clinical: Data
+X4002,3,2 Date of Service Edit: Policy,Clinical: Data
+X4004,1,3 Date of Service Edit: Clinical,Nature of Analyte

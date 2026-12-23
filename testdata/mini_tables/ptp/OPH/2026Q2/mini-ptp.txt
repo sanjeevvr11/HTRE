@@ -1,0 +1,8 @@
+Synthetic test data, not CMS content. The codes are made up.						
+Column1/Column2 Edits						
+Column 1	Column 2	*=in existence	Effective	Deletion	Modifier	PTP Edit Rationale
+		prior to 1996	Date	Date	0=not allowed	
+				*=no data	1=allowed	
+					9=not applicable	
+X1001	X1003		20200101	*	1	More extensive procedure
+X5001	X5002		20200101	20260331	0	More extensive procedure
