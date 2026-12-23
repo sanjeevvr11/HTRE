@@ -80,7 +80,7 @@ Measured again on 2026-12-23, because one good run proves little. Every run was 
 - **Nothing is skipped.** A separate Python script paired every input line with its result: 1,000,002 different lines, in the same order, none missing or added. The oracle, which needs
   41 s for the same file, finds the same 196,654 edits.
 - **Not every line has tables.** 99,338 lines have a date outside the four quarters, so they are read, looked up and reported as `NO_TABLE_VERSION`. With all five quarters only 19,030 are left,
-  and a run takes about 10% longer.
+  and a run takes about 15% longer.
 - **One thread alone** needs 2.44 s for the same work, with identical output. That is about 5,000 processor cycles per line.
 
 ## What made it faster
