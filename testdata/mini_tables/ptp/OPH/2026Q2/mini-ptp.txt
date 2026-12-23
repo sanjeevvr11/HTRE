@@ -6,3 +6,7 @@ Column 1	Column 2	*=in existence	Effective	Deletion	Modifier	PTP Edit Rationale
 					9=not applicable	
 X1001	X1003		20200101	*	1	More extensive procedure
 X5001	X5002		20200101	20260331	0	More extensive procedure
+X6001	99213		20200101	*	1	Misuse of Column Two code with Column One code
+X6001	77427		20200101	*	1	Misuse of Column Two code with Column One code
+99499	X6002		20200101	*	1	Misuse of Column Two code with Column One code
+X6002	X1001		20200101	*	1	Misuse of Column Two code with Column One code

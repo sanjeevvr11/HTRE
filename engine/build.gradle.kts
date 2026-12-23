@@ -48,5 +48,8 @@ tasks.processResources {
 
 tasks.test {
     useJUnitPlatform()
+    // Tests read these from the repo root, so a change there must run them again.
+    inputs.dir("../testdata/mini_tables")
+    inputs.dir("../config")
     testLogging { events("passed", "skipped", "failed") }
 }
