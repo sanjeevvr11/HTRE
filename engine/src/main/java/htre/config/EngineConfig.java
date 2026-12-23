@@ -14,7 +14,7 @@ import java.util.List;
  * @param threads worker threads, already resolved to at least 1
  */
 public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int threads, PtpSettings ptp,
-        NcciModifiers modifiers, Path rulesDir, OllamaSettings ollama) {
+        NcciModifiers modifiers, Path rulesDir, GeminiSettings gemini, OllamaSettings ollama) {
 
     public static final Path DEFAULT_FILE = Path.of("config", "engine.yaml");
     private static final String MODIFIERS_FILE = "ncci_modifiers.yaml";
@@ -36,6 +36,7 @@ public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int th
                 ptp(required(root, "ptp", file), file),
                 modifiers(file.resolveSibling(MODIFIERS_FILE)),
                 Path.of(required(root, "rules_dir", file).asText()),
+                gemini(required(root, "gemini", file), file),
                 ollama(required(root, "ollama", file), file));
     }
 
@@ -51,13 +52,23 @@ public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int th
                 flag(ptp, "ignore_59_x_on_em", file));
     }
 
+    private static GeminiSettings gemini(JsonNode gemini, Path file) throws IOException {
+        String key = System.getenv(GeminiSettings.KEY_VARIABLE);
+        return new GeminiSettings(required(gemini, "url", file).asText(), required(gemini, "model", file).asText(),
+                timeout(gemini, file), key == null || key.isBlank() ? null : key.strip());
+    }
+
     private static OllamaSettings ollama(JsonNode ollama, Path file) throws IOException {
-        int timeout = required(ollama, "timeout_seconds", file).asInt();
+        return new OllamaSettings(required(ollama, "url", file).asText(), required(ollama, "model", file).asText(),
+                timeout(ollama, file));
+    }
+
+    private static int timeout(JsonNode model, Path file) throws IOException {
+        int timeout = required(model, "timeout_seconds", file).asInt();
         if (timeout < 1) {
             throw new IOException(file + ": timeout_seconds must be 1 or more");
         }
-        return new OllamaSettings(required(ollama, "url", file).asText(), required(ollama, "model", file).asText(),
-                timeout);
+        return timeout;
     }
 
     private static NcciModifiers modifiers(Path file) throws IOException {

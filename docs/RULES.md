@@ -49,17 +49,46 @@ of the conditions, and then it is checked with the same code that runs in the en
 
 ## Plain language
 
-`htre rules draft "TEXT"` asks a local [Ollama](https://ollama.com) model (`config/engine.yaml`). The answer must follow the rule format. It is also
-compared with the request: the codes must be the same, and every modifier, unit limit and year must be in the text. If Ollama is not running or its draft is
-rejected, a parser for fixed phrases takes over:
+`htre rules draft "TEXT"` and the web page try three ways, in this order:
+
+1. **Gemini,** Google's online model, if a key is set (see below).
+2. **[Ollama](https://ollama.com),** a model on your own computer, if it is running.
+3. **Fixed phrases,** without any model.
+
+The next one is tried if one is missing, fails, or gives a draft that is not valid. The result says which one wrote the draft and why the others were not used.
+
+A draft from a model must follow the rule format. It is also compared with the request: the codes must be the same, and every modifier, unit limit and year must
+be in the text. The fixed phrases are:
 
 - `flag 97110 above 4 units`, also `over`, `more than`, `at least`, `below`, `under`, `up to`
 - `deny 97140 with 97530 unless modifier 59`
 - `with modifier LT`, `for practitioners`, `for outpatient hospitals`
 - `from April 1, 2026`, `after`, `until`, `before`, also with dates such as `2026-04-01`
 
-It refuses a request with words it does not know. The result is always a draft, so a person must publish it. No model is used while claims are processed.
+The fixed phrases refuse a request with words they do not know. The result is always a draft, so a person must publish it. No model is used while claims are processed.
 A changed meaning, such as "above" read as "below", can pass these checks, so read the draft before you publish it.
+
+### Gemini key
+
+Create a key at [Google AI Studio](https://aistudio.google.com/apikey) and put it in the environment variable `GEMINI_API_KEY`. Never write it in a file of this
+repository. On a Mac, these commands ask for the key without showing it and save it for new terminals:
+
+```bash
+read -s "KEY?Paste the key and press Enter: "
+```
+
+```bash
+echo "export GEMINI_API_KEY='$KEY'" >> ~/.zshrc
+```
+
+```bash
+source ~/.zshrc
+```
+
+- **What is sent:** the text of the request and our instructions. Claims, tables and other rules are never sent.
+- **On the free tier, Google may use the text to improve its products, and people may read it** ([terms](https://ai.google.dev/gemini-api/terms), checked in December 2026).
+  Do not type patient data or anything confidential.
+- **To switch Gemini off,** remove the variable. The model name is in `config/engine.yaml`.
 
 ## Commands
 

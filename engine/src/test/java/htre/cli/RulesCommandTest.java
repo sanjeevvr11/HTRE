@@ -63,7 +63,7 @@ class RulesCommandTest {
     @Test
     void draftCheckPublishRun() throws IOException {
         assertThat(htre("rules", "draft", "flag X4001 above 2 units")).isZero();
-        assertThat(out).contains("Ollama is not running, so fixed phrases were used", "saved as R-101 v1, DRAFT",
+        assertThat(out).contains("no Gemini key is set, and Ollama is not running", "drafted by fixed phrases", "saved as R-101 v1, DRAFT",
                 "no conflicts found");
         assertThat(htre("rules", "draft", "deny X4001 above 1 units")).isZero();
         assertThat(out).contains("saved as R-102 v1", "CONFLICT: R-102 says DENY and R-101 says FLAG",

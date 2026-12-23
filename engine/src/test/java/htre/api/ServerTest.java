@@ -7,6 +7,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import htre.MiniTables;
 import htre.config.EngineConfig;
+import htre.config.GeminiSettings;
 import htre.config.OllamaSettings;
 import htre.model.ClaimType;
 import htre.model.Quarter;
@@ -65,7 +66,7 @@ class ServerTest {
 
         EngineConfig c = EngineConfig.read(Path.of("..").resolve(EngineConfig.DEFAULT_FILE));
         EngineConfig config = new EngineConfig(c.tablesDir(), c.preloadQuarters(), 2, c.ptp(), c.modifiers(), c.rulesDir(),
-                new OllamaSettings("http://localhost:1", "none", 1));
+                new GeminiSettings("http://localhost:1", "none", 1, null), new OllamaSettings("http://localhost:1", "none", 1));
         server = new Server(new Workspace(config, new Workspace.Folders(true, folder.resolve("tables"),
                 folder.resolve("claims"), folder.resolve("rules"), List.of(Quarter.parse("2026Q1")))), Path.of("../ui"));
         server.start(0);
@@ -184,7 +185,7 @@ class ServerTest {
     void draftsChecksAndSimulatesRules() throws Exception {
         JsonNode draft = post("/api/rules/draft", "{\"text\":\"flag X4001 above 2 units\"}");
         assertThat(draft.get("source").asText()).isEqualTo("TEMPLATE");
-        assertThat(draft.get("note").asText()).isEqualTo("Ollama is not running");
+        assertThat(draft.get("note").asText()).isEqualTo("no Gemini key is set, and Ollama is not running");
         assertThat(draft.at("/rule/id").asText()).isEqualTo("R-101");
         assertThat(get("/api/rules")).as("a draft is not saved").isEmpty();
         JsonNode impact = post("/api/rules/simulate", "{\"file\":\"some.tsv\",\"rule\":" + draft.get("rule") + "}");

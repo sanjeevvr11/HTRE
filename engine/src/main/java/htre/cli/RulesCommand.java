@@ -101,11 +101,16 @@ final class RulesCommand {
 
     private void draft(RuleStore store, EngineConfig config, String text, String id)
             throws IOException, RuleFormatException {
-        RuleDrafter.Draft draft = new RuleDrafter(config.ollama()).draft(id == null ? store.nextId() : id, text);
+        RuleDrafter.Draft draft = new RuleDrafter(config.gemini(), config.ollama())
+                .draft(id == null ? store.nextId() : id, text);
         if (draft.note() != null) {
-            line("%s, so fixed phrases were used", draft.note());
+            line("%s", draft.note());
         }
-        line("drafted by %s. Check it before you publish it:", draft.source());
+        line("drafted by %s. Check it before you publish it:", switch (draft.source()) {
+            case GEMINI -> "Gemini";
+            case OLLAMA -> "the local Ollama model";
+            case TEMPLATE -> "fixed phrases";
+        });
         saved(store, store.save(draft.rule(), text));
     }
 

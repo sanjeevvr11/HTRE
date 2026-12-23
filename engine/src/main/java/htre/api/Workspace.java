@@ -62,7 +62,7 @@ final class Workspace implements AutoCloseable {
         this.rules = new RuleStore(folders.rules());
         this.registry = new RegistryHolder(atStart.withCustomRules(rules.compileActive()));
         this.reloader = new HotReloader(loader, registry, this::log);
-        this.drafter = new RuleDrafter(config.ollama());
+        this.drafter = new RuleDrafter(config.gemini(), config.ollama());
         this.tracing = new ClaimProcessor(config, true);
         this.processor = new ClaimProcessor(config, false);
         log("loaded " + folders.quarters());

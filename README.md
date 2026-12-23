@@ -154,7 +154,10 @@ engine/build/install/htre/bin/htre rules publish R-101
 ```
 
 `draft` prints the ID of the new rule. A published rule runs in every `htre run`, unless you add `--no-rules`. Plain language works without any AI model, with
-[fixed phrases](docs/RULES.md). For free wording, install [Ollama](https://ollama.com) and get the model once:
+[fixed phrases](docs/RULES.md). For free wording, there are two models, tried in this order:
+
+1. **Gemini** needs a key in the environment variable `GEMINI_API_KEY`. The text of your request then goes to Google. [RULES.md](docs/RULES.md#gemini-key) shows how to set it.
+2. **[Ollama](https://ollama.com)** runs on your own computer. Install it and get the model once:
 
 ```bash
 ollama pull qwen2.5:7b-instruct

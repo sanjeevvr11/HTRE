@@ -132,7 +132,7 @@ so we do NOT claim them as inventions. Our angle is **concrete, proof-style evid
 | Tests (Java) | JUnit 5 + AssertJ | |
 | Data prep, reference oracle, metrics | **Python 3.11+**: `polars`, `pyyaml`, `requests`, `pytest` | Fast to write; independent from the Java engine |
 | UI | Plain HTML + vanilla JS (or Alpine.js via CDN), served by Javalin | No build step |
-| LLM (rule editor only) | **Ollama** local model (default `qwen2.5:7b-instruct`), plus template-parser fallback | Free, no API keys, judges can run it |
+| LLM (rule editor only) | **Gemini** (`gemini-3.8-flash`, changed by chat, 2026-12-23), then **Ollama** local model (default `qwen2.5:7b-instruct`), then the template parser | Gemini needs a key in `GEMINI_API_KEY`, never in a file. Without it everything still runs free and offline |
 
 Python deps live in `tools/requirements.txt`. Use a venv at `.venv/`.
 
@@ -366,7 +366,7 @@ Each phase lists the goal, the work, the acceptance criteria (all must pass) and
 - Conflict & duplicate detection with **witness claims** (smallest concrete claim that triggers both rules),
   found by enumerating boundary values of each condition, so no SMT solver is needed. Also flags unreachable rules.
 - Impact simulation: run a draft rule over `claims_small` (or a sample of 1M) → lines hit, claims hit, $ affected, examples.
-- Plain-language → DSL: Ollama (`/api/generate`, JSON output), validated against the schema; on failure fall back to the template parser
+- Plain-language → DSL: Gemini, then Ollama (`/api/generate`, JSON output), validated against the schema; on failure fall back to the template parser
   (patterns: "flag <code> above <n> units", "deny <code> with <code> unless modifier <m>", "from <date>").
 - Custom rules run in the engine via `CustomRuleChecker`, compiled to plain predicates (no LLM at runtime).
 - **Accept:** tests for DSL validation, versioning, conflict witnesses (with known conflicting pairs), impact numbers vs brute force;
@@ -390,7 +390,7 @@ Single page served by Javalin, four tabs:
 
 ### Phase 10: Docs, disclosure, final verification (~1.5 h)
 - README: what it is, setup, one-command data prep, run, bench, reload demo, UI, tests, results table (accuracy + throughput).
-- `docs/AI_DISCLOSURE.md`: Claude (Claude Code) used for code generation; the Ollama model for NL rule drafting; how outputs were
+- `docs/AI_DISCLOSURE.md`: Claude (Claude Code) used for code generation; the Gemini and Ollama models for NL rule drafting; how outputs were
   verified (oracle, edge cases, tests).
 - `docs/ARCHITECTURE.md` with a diagram (Mermaid). Final `BENCHMARK.md`. Updated ASSUMPTIONS.md and DATA.md.
 - Fresh-clone dry run following the README exactly. Fix anything that breaks.
@@ -404,11 +404,11 @@ Single page served by Javalin, four tabs:
 - [x] Precision/recall reported per edit type against an independent expected-edit set
 - [x] Correct version per line by DOS; hot reload with in == out proven by tests and the demo
 - [x] Modifier bypass and MAI handled per Section 3, with tests
-- [x] Rule editor: NL → DSL, versioning, conflict witnesses, impact simulation (not yet tried with a real Ollama model)
+- [x] Rule editor: NL → DSL, versioning, conflict witnesses, impact simulation (not yet tried with the real Gemini or Ollama models)
 - [x] Release Impact Analyzer working on real consecutive quarters
 - [x] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
 - Phase: **all phases done** (10 approved by chat, 2026-12-23). Next: the redesign of the web page, in its own thread
 - Last report: `docs/phases/PHASE-10.md`
-- Open: a test of the rule editor with a real Ollama model, and the AMA license question for the organizers
+- Open: a test of the rule editor with a real Gemini key and with a real Ollama model, and the AMA license question for the organizers

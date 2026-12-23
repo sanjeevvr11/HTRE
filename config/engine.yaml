@@ -18,7 +18,14 @@ ptp:
 # Custom rules: one file per rule, with all its versions.
 rules_dir: data/rules
 
-# Local model that drafts rules from plain language. Without it, a template parser takes over.
+# Models that draft rules from plain language, tried in this order. Without them, a parser for fixed phrases takes over.
+# Gemini is used only if the environment variable GEMINI_API_KEY is set. Never write the key in this file.
+gemini:
+  url: https://generativelanguage.googleapis.com
+  model: gemini-3.8-flash
+  timeout_seconds: 20
+
+# Local model, for when Gemini is not available.
 ollama:
   url: http://localhost:11434
   model: qwen2.5:7b-instruct

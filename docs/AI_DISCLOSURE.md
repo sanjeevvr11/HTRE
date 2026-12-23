@@ -12,10 +12,13 @@
 ## While running
 
 - **No AI checks claims.** Every edit comes from the CMS tables or from a published custom rule, and the same input always gives the same result.
-- **The rule editor can use a local model,** `qwen2.5:7b-instruct` in [Ollama](https://ollama.com). It turns a sentence into a draft rule. Nothing leaves the computer.
-- **A draft is checked** against the rule format and against the words of the request. A person reads it and publishes it. Without Ollama, a parser for fixed phrases does
-  this job.
-- **Not tested with the real model:** the tests use a stand-in server that answers like Ollama. We have not measured how good the model's drafts are.
+- **The rule editor can use a language model** to turn a sentence into a draft rule. It tries `gemini-3.8-flash` from Google first, then `qwen2.5:7b-instruct` in a local
+  [Ollama](https://ollama.com), and then a parser for fixed phrases, which is not AI.
+- **Gemini is off unless a key is set.** With a key, the text of the request goes to Google, which may use it to improve its products on the free tier. Claims, tables and other
+  rules are never sent. Without a key, nothing leaves the computer.
+- **A draft is checked** against the rule format and against the words of the request. A person reads it and publishes it.
+- **Not tested with the real models:** the tests use a stand-in server that answers like Gemini and Ollama. The real Gemini service accepted the form of our request, but we had no key to
+  get an answer from it. We have not measured how good the drafts of either model are.
 
 ## How the results were checked
 

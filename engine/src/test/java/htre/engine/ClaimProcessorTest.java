@@ -89,7 +89,7 @@ class ClaimProcessorTest {
 
     private static List<LineResult> check(PtpSettings settings, String date, String... lines) {
         EngineConfig changed = new EngineConfig(config.tablesDir(), config.preloadQuarters(), 1, settings,
-                config.modifiers(), config.rulesDir(), config.ollama());
+                config.modifiers(), config.rulesDir(), config.gemini(), config.ollama());
         return new ClaimProcessor(changed, true).process(claim(ClaimType.PRA, date, lines), registry);
     }
 

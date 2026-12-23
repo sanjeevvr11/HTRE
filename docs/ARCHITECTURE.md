@@ -17,7 +17,7 @@ flowchart LR
   SNAP -->|"at start"| HOLD
   TSV --> READ
   WRITE --> OUT["One JSON result<br/>per line"]
-  OLLAMA["Ollama, optional"] -->|"drafts only"| EDITOR
+  MODELS["Gemini or Ollama<br/>optional"] -->|"drafts only"| EDITOR
   OUT --> METRICS["metrics.py"]
   ORACLE["oracle.py<br/>second implementation"] --> METRICS
 ```

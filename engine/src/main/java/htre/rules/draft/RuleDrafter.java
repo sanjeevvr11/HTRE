@@ -3,29 +3,34 @@ package htre.rules.draft;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import htre.config.GeminiSettings;
 import htre.config.OllamaSettings;
 import htre.rules.Rule;
 import htre.rules.RuleFormatException;
 import htre.rules.RuleJson;
+import htre.rules.draft.LanguageModel.ModelException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
-import java.net.ConnectException;
-import java.net.http.HttpTimeoutException;
+import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
 /**
- * Turns a plain-language request into a draft rule. A local language model does it if there is one, otherwise fixed
- * phrases. Either way the result is only a draft: a person has to look at it and publish it.
+ * Turns a plain-language request into a draft rule. It asks Gemini if a key is set, then a local Ollama model, and
+ * uses fixed phrases if neither gives a valid rule. In every case the result is only a draft: a person has to look at it and publish it.
  */
 public final class RuleDrafter {
 
+    /** Who wrote a draft, in the order in which they are tried. */
     public enum Source {
+        GEMINI,
         OLLAMA,
         TEMPLATE
     }
 
-    /** @param note why the language model was not used, or null */
+    /** @param note why the sources before this one were not used, or null for the first one */
     public record Draft(Rule rule, Source source, String note) {
     }
 
@@ -49,38 +54,43 @@ public final class RuleDrafter {
             "dos_from":"2026-04-01"},"action":"DENY","message":"97140 with 97530 on the same day needs modifier 59"}
             """;
 
-    private final OllamaClient ollama;
+    private final Map<Source, LanguageModel> models = new EnumMap<>(Source.class);
 
-    public RuleDrafter(OllamaSettings settings) {
-        this.ollama = new OllamaClient(settings);
+    public RuleDrafter(GeminiSettings gemini, OllamaSettings ollama) {
+        models.put(Source.GEMINI, new GeminiClient(gemini));
+        models.put(Source.OLLAMA, new OllamaClient(ollama));
     }
 
     /**
-     * @param id the ID for the new rule. The model never picks it
-     * @throws RuleFormatException if neither way gives a valid rule
+     * @param id the ID for the new rule. A model never picks it
+     * @throws RuleFormatException if no source gives a valid rule
      */
     public Draft draft(String id, String text) throws RuleFormatException {
-        String note;
-        try {
-            return new Draft(askModel(id, text), Source.OLLAMA, null);
-        } catch (RuleFormatException e) {
-            note = "the draft of the language model was rejected: " + e.getMessage();
-        } catch (ConnectException e) {
-            note = "Ollama is not running";
-        } catch (HttpTimeoutException e) {
-            note = "Ollama took too long";
-        } catch (IOException e) {
-            note = e.getMessage();
+        List<String> reasons = new ArrayList<>();
+        for (Map.Entry<Source, LanguageModel> model : models.entrySet()) {
+            try {
+                return new Draft(ask(model.getValue(), id, text), model.getKey(), note(reasons));
+            } catch (RuleFormatException e) {
+                String name = model.getKey() == Source.GEMINI ? "Gemini" : "Ollama";
+                reasons.add("the draft from " + name + " was rejected (" + e.getMessage() + ")");
+            } catch (ModelException e) {
+                reasons.add(e.getMessage());
+            }
         }
         try {
-            return new Draft(TemplateDrafter.draft(id, text), Source.TEMPLATE, note);
+            return new Draft(TemplateDrafter.draft(id, text), Source.TEMPLATE, note(reasons));
         } catch (RuleFormatException e) {
-            throw new RuleFormatException(List.of(note, "the fixed phrases did not fit either: " + e.getMessage()));
+            reasons.add("the fixed phrases did not fit either: " + e.getMessage());
+            throw new RuleFormatException(reasons);
         }
     }
 
-    private Rule askModel(String id, String text) throws IOException, RuleFormatException {
-        JsonNode answer = ollama.generate(SYSTEM, "Request: " + text, SCHEMA);
+    private static String note(List<String> reasons) {
+        return reasons.isEmpty() ? null : String.join(", and ", reasons);
+    }
+
+    private static Rule ask(LanguageModel model, String id, String text) throws ModelException, RuleFormatException {
+        JsonNode answer = model.generate(SYSTEM, "Request: " + text, SCHEMA);
         if (answer instanceof ObjectNode rule) {
             rule.put("id", id);
         }
