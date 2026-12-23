@@ -1,4 +1,4 @@
-# Claim preparation settings (used from Phase 2). Reasons are in docs/DATA.md.
+# Claim preparation settings. Reasons and the resulting numbers are in docs/DATA.md.
 seed: 20261223
 
 # Claim types: PRA = practitioner, OPH = outpatient hospital.
@@ -8,3 +8,32 @@ hot_reload_quarter: 2027Q1
 
 # 2008 -> 2026, 2009 -> 2027, 2010 -> 2028. Feb 29, 2008 becomes Feb 28, 2026.
 date_offset_years: 18
+
+# prep_claims.py samples whole SynPUF claims until the pool has about this many lines.
+pool_lines: 1500000
+# Share of the pool by where the mapped date falls. "no_table" dates are in none of the quarters above.
+date_mix: {preloaded: 0.90, hot_reload: 0.08, no_table: 0.02}
+
+# Synthetic units. Lines stay at 1 unless the code's MUE value allows more, so violations come from the injections.
+units:
+  more_than_one: 0.30   # share of the lines whose code allows more than 1 unit
+  continue: 0.50        # chance of each further unit after the second
+  most: 20
+
+# Synthetic modifiers on the original lines.
+modifiers:
+  any: 0.12             # share of lines with at least one modifier
+  second: 0.10          # share of those lines with a second one
+  ncci_share: 0.50      # how often a modifier comes from the first list below
+  ncci: ["59", "25", "91", LT, RT, XS, XU, F1, T1]
+  other: ["26", TC, "76", GC, QW, KX]
+
+# Share of the claims in the quarters above that get injected lines. A claim gets at most one injection.
+injection:
+  ptp_claims: 0.04
+  mue_claims: 0.03
+
+# Sizes of the files gen_claims.py writes. The smaller file is the start of the larger one.
+outputs:
+  claims_small: 10000
+  claims_1m: 1000000
