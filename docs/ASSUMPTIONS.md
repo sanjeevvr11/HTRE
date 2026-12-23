@@ -5,7 +5,7 @@ Checked against CMS documents on 2026-12-23. "Status" says what the source suppo
 | ID | Assumption | Status | Configurable |
 |---|---|---|---|
 | A-01 | "Same beneficiary, provider and date" means the same claim, provider and date | Our simplification | No |
-| A-02 | A PTP edit no longer applies on its deletion date (`dos < deletion_date`) | **Open**: CMS wording is ambiguous | `ptp.deletion_date_inclusive` in `config/engine.yaml` |
+| A-02 | A PTP edit still applies on its deletion date (`dos <= deletion_date`) | **Changed**: the PTP files show this | `ptp.deletion_date_inclusive` in `config/engine.yaml` |
 | A-03 | Modifier indicator 9 never fires | Confirmed | No |
 | A-04 | An NCCI-associated modifier on either code bypasses an indicator 1 edit | Confirmed | `ptp.modifier_scope` in `config/engine.yaml` |
 | A-05 | MAI 2 and 3 sum units over the same claim, provider, date and code | Method confirmed, claim scope is our simplification | No |
@@ -24,20 +24,24 @@ Checked against CMS documents on 2026-12-23. "Status" says what the source suppo
 - **Provider is per line:** Carrier claims carry an NPI on each line, and 6,191 of 4.74 million claims (0.13%) name more
   than one. The engine must compare the line's provider, not only the claim ID.
 
-## A-02: the deletion date
+## A-02: the deletion date is the last active day
 
-- **Source:** the [NCCI FAQ library][faq] says an edit and its indicator "are active between the effective date and
-  termination date". That does not say whether the last day counts. It also says an edit is not active when both dates
-  are equal and the indicator is 9.
-- **How to settle it:** look at the deletion dates in the PTP files. Quarter-end dates such as `20260930` mean the date
-  is the last active day, so the check should be `dos <= deletion_date`. Quarter-start dates such as `20261001` mean
-  it is the first inactive day, so the current check is right.
-- **Until then:** we keep the rule in CLAUDE.md section 3.2.
+This changes the original rule in CLAUDE.md, which was `dos < deletion_date`.
+
+- **The CMS text is ambiguous:** the [NCCI FAQ library][faq] says an edit and its indicator "are active between the effective
+  date and termination date", without saying whether the last day counts.
+- **The files settle it:** in all 40 PTP files, every deletion date that differs from the effective date is the last day of a
+  quarter (`1231`, `0331`, `0630` or `0930`). New edits start on the first day of a quarter.
+- **Cross-check:** with `dos <= deletion_date`, comparing the 2026Q4 and 2027Q1 tables gives exactly the pairs in CMS's own
+  2027Q1 lists of additions, deletions and indicator changes, for both PRA and OPH.
+- **Effect:** the old rule would have missed deleted edits on the last day of their final quarter.
 
 ## A-03: modifier indicator 9
 
 - **Source:** the [Policy Manual, Chapter I][ch1] says 9 "is used for all code pairs that have a deletion date that is the
   same as the effective date". The [FAQ library][faq] says such an edit is not active.
+- **In the files:** this holds for every row. All rows with indicator 9 have equal dates, and all rows with equal dates have 9.
+  Because of A-02, the engine must skip these rows by indicator. The date check alone would make them active for one day.
 
 ## A-04: which code carries the modifier
 
