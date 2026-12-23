@@ -50,6 +50,15 @@ Turn SynPUF into claim files with synthetic units and modifiers and injected edi
 
 The files land in `data/claims/`: `claims_1m.tsv`, `claims_small.tsv`, and a manifest of the injected edits for each.
 
+## Run
+
+```bash
+engine/build/install/htre/bin/htre run --in data/claims/claims_1m.tsv --out data/claims/results.jsonl
+```
+
+Each claim line gives one JSON result, in input order, with the rule and table version of every edit. Add `--trace` to see why each matching rule
+fired or not. `--quarters 2026Q1,2026Q2` picks other table versions than `preload_quarters` in `config/engine.yaml`.
+
 ## Tests
 
 ```bash

@@ -7,8 +7,10 @@ import java.io.UncheckedIOException;
 import java.util.List;
 import java.util.Properties;
 
-/** Command-line entry point. Later phases add subcommands (run, bench, reload-demo, diff). */
+/** Command-line entry point. Later phases add bench, reload-demo and diff. */
 public final class Main {
+
+    private static final String USAGE = "\n\nCommands:\n" + TablesCommand.USAGE + RunCommand.USAGE;
 
     private Main() {
     }
@@ -22,13 +24,14 @@ public final class Main {
         List<String> all = List.of(args);
         try {
             switch (all.isEmpty() ? "" : all.getFirst()) {
-                case "" -> out.print(versionLine() + "\n\nCommands:\n" + TablesCommand.USAGE);
+                case "" -> out.print(versionLine() + USAGE);
                 case "tables" -> new TablesCommand(out).run(all.subList(1, all.size()));
+                case "run" -> new RunCommand(out).run(all.subList(1, all.size()));
                 default -> throw new UsageException("unknown command " + all.getFirst());
             }
             return 0;
         } catch (UsageException e) {
-            err.print("error: " + e.getMessage() + "\n\nCommands:\n" + TablesCommand.USAGE);
+            err.print("error: " + e.getMessage() + USAGE);
             return 2;
         } catch (IOException e) {
             err.println("error: " + e.getMessage());

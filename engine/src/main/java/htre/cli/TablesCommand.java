@@ -16,6 +16,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
+import java.util.Set;
 import java.util.TreeSet;
 
 /** {@code htre tables build} and {@code htre tables info}. */
@@ -37,34 +38,20 @@ final class TablesCommand {
     /** @param args what follows "tables" */
     void run(List<String> args) throws IOException {
         String action = args.isEmpty() ? "" : args.getFirst();
-        Path raw = DEFAULT_RAW;
-        Path tables = null;
-        for (int i = 1; i < args.size(); i += 2) {
-            String option = args.get(i);
-            if (i + 1 == args.size()) {
-                throw new UsageException(option + " needs a value");
-            }
-            Path value = Path.of(args.get(i + 1));
-            if (option.equals("--tables")) {
-                tables = value;
-            } else if (option.equals("--raw") && action.equals("build")) {
-                raw = value;
-            } else {
-                throw new UsageException("unknown option " + option);
-            }
-        }
-        switch (action) {
-            case "build" -> build(new RawTables(raw), raw, tables != null ? tables : config().tablesDir());
-            case "info" -> info(tables != null ? tables : config().tablesDir());
+        Set<String> allowed = switch (action) {
+            case "build" -> Set.of("--raw", "--tables");
+            case "info" -> Set.of("--tables");
             default -> throw new UsageException("expected 'tables build' or 'tables info'");
+        };
+        Options options = Options.parse(args.subList(1, args.size()), allowed, Set.of());
+        Path tables = options.has("--tables") ? options.required("--tables")
+                : RunCommand.config(EngineConfig.DEFAULT_FILE).tablesDir();
+        if (action.equals("build")) {
+            Path raw = options.path("--raw", DEFAULT_RAW);
+            build(new RawTables(raw), raw, tables);
+        } else {
+            info(tables);
         }
-    }
-
-    private static EngineConfig config() throws IOException {
-        if (!Files.exists(EngineConfig.DEFAULT_FILE)) {
-            throw new IOException("cannot find " + EngineConfig.DEFAULT_FILE + ". Run htre from the repo root");
-        }
-        return EngineConfig.read(EngineConfig.DEFAULT_FILE);
     }
 
     private void build(RawTables raw, Path rawFolder, Path tablesFolder) throws IOException {
