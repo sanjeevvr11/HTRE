@@ -166,6 +166,7 @@ paid_amount (decimal, for impact $)
 - Which code must carry the modifier: default **either code of the pair** (assumption A-04, configurable `column2_only | either`).
 - The same anatomic modifier on both codes does not bypass the edit unless one code also has another NCCI modifier (A-07, added in Phase 0).
 - `59, XE, XP, XS, XU` are ignored on E&M codes (99202–99499) and 77427 (A-08, added in Phase 0).
+- If several lines have the Column 1 code, one of them without a bypass is enough to fire (A-10, added in Phase 3).
 - A bypassed edit is **not** a fired edit, but it is recorded in the trace with the reason.
 
 ### 3.3 MUE (Medically Unlikely Edits)
@@ -176,6 +177,7 @@ paid_amount (decimal, for impact $)
   across the claim (assumption A-05: scope = same claim + DOS + provider). If the sum > MUE value → **all lines of that
   code/DOS group** fire, with one shared group ID.
 - Units equal to the MUE value never fire. An MUE value of `0` means any unit fires.
+- PTP and MUE are checked independently: a line with a PTP edit still counts its units (A-11, added in Phase 3).
 - An MUE flag is a flag, not "pay the first N units". We don't do partial payment.
 
 ### 3.4 Temporal / versioning
@@ -197,7 +199,8 @@ trace (optional/debug): checked rules, bypassed rules + reason
 - DOS = claim from-date (SynPUF has no line-level dates; assumption A-06).
 - **Date shift:** add a fixed year offset so 2008–2010 maps onto the quarters we load (e.g. +17 years:
   2008→2025). Exact offset decided in Phase 0 based on which quarterly files we can get. Offset lives in `config/dataprep.yaml`.
-- SynPUF HCPCS codes are old and loosely random, so natural edit hits will be rare. We therefore:
+- SynPUF HCPCS codes are old and loosely random. Natural edits turned out to be common (16.5% of the lines, Phase 3), but they do not
+  cover every rule and have no known answer. We therefore:
   - add **units** (seeded RNG; mostly 1, a realistic tail, plus deliberate MUE violations),
   - add **modifiers** (seeded RNG; mostly none, some NCCI-associated, some non-NCCI like 26/TC),
   - **inject real PTP code pairs** from the loaded tables into a known fraction of claims.
@@ -398,5 +401,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **2 done, 3 in progress** (approved together, 2026-12-23)
-- Last report: `docs/phases/PHASE-2.md`
+- Phase: **2 and 3, done** (2026-12-23). Reports: `docs/phases/PHASE-2.md`, `docs/phases/PHASE-3.md`
+- Waiting for: my approval to start Phases 4 and 5

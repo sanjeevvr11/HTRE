@@ -217,6 +217,10 @@ Each case has about 2,400 to 2,600 injections in the pool. A manifest record loo
 {"claim_id":"…","claim_type":"PRA","dos":"2026-09-04","table_version":"PTP-PRA-2026Q3","case":"indicator1_no_modifier","rule_id":"PTP:17270:12015","expected":"EDIT","line_nos":[4]}
 ```
 
+**Natural edits are common.** With the four 2026 quarters loaded, 165,087 lines of `claims_1m` (16.5%) have at least one edit. Of the 196,654 edits, about
+16,100 were injected. The rest come from SynPUF itself: its random codes often form real PTP pairs, it repeats codes within a claim, and some of its codes have an
+MUE value of 0 today.
+
 The manifest covers only the injected rule on those lines. A claim can have other, natural edits too. If the quarter is not loaded, the right result
 is `NO_TABLE_VERSION`. The outcomes assume the default `ptp` settings in `config/engine.yaml`.
 
