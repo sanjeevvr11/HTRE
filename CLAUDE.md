@@ -131,7 +131,7 @@ so we do NOT claim them as inventions. Our angle is **concrete, proof-style evid
 | HTTP API + static UI hosting | `Javalin` + `Jackson` | Tiny, quick to set up |
 | Tests (Java) | JUnit 5 + AssertJ | |
 | Data prep, reference oracle, metrics | **Python 3.11+**: `polars`, `pyyaml`, `requests`, `pytest` | Fast to write; independent from the Java engine |
-| UI | Plain HTML + vanilla JS (or Alpine.js via CDN), served by Javalin | No build step |
+| UI | Plain HTML + vanilla JS, served by Javalin, fonts stored in `ui/fonts/` | No build step |
 | LLM (rule editor only) | **Ollama** local model (default `qwen2.5:7b-instruct`), plus template-parser fallback | Free, no API keys, judges can run it |
 
 Python deps live in `tools/requirements.txt`. Use a venv at `.venv/`.
@@ -381,7 +381,7 @@ Each phase lists the goal, the work, the acceptance criteria (all must pass) and
 - **Accept:** diff report reproducible; generated edge cases pass on the engine; metrics updated in the report.
 
 ### Phase 9: UI (~2 h)
-Single page served by Javalin, four tabs:
+Single page served by Javalin: a home page, a sign-in with only a name (no accounts), and four views (redesigned from a Claude Design file, 2026-12-23):
 1. **Stream**: start/stop a run, live counters (in/out, lines/sec), edits by type, a "load next quarter" button (hot reload live).
 2. **Claim inspector**: look up a claim, show each line's result, rule_id, table_version and trace.
 3. **Rule editor**: plain-language box → DSL preview → validate → conflicts with witness claims → impact simulation → publish (versioned).
@@ -409,6 +409,6 @@ Single page served by Javalin, four tabs:
 - [x] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **all phases done** (10 approved by chat, 2026-12-23). Next: the redesign of the web page, in its own thread
+- Phase: **all phases done** (10 approved by chat, 2026-12-23). The web page was redesigned after that
 - Last report: `docs/phases/PHASE-10.md`
 - Open: a test of the rule editor with a real Ollama model, and the AMA license question for the organizers

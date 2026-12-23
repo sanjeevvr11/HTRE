@@ -46,7 +46,8 @@ cd ..
 engine/build/install/htre/bin/htre serve
 ```
 
-Open http://localhost:8080. Stop it with Ctrl+C. [DEMO.md](docs/DEMO.md) is a 5-minute tour. Without CMS data the page says that it shows made-up data.
+Open http://localhost:8080, select *Open engine* and type any name. There is no password. The four views are the live stream, the claim inspector, the rule editor
+and the release analyzer. Stop the page with Ctrl+C. [DEMO.md](docs/DEMO.md) is a 5-minute tour. Without CMS data the page says that it shows made-up data.
 Only your own computer can open it. If the port is taken, add `--port 8081`.
 
 **3. Measure the speed with 1,000,000 lines**

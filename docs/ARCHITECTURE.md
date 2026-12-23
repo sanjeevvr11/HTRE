@@ -60,10 +60,10 @@ same registry and are swapped in the same way.
 | `cli` | The `htre` commands |
 
 The Python code in `tools/` prepares the data and measures accuracy. `oracle.py` applies the same written rules with its own code and its own table reader.
-The web page in `ui/` is plain HTML, CSS and JavaScript.
+The web page in `ui/` is plain HTML, CSS and JavaScript, without a build step. It loads nothing from the internet: its fonts are in `ui/fonts/`.
 
 ## Limits
 
 - Pairs and units are compared within one claim, while CMS looks at all claims of a day ([A-01 and A-05](ASSUMPTIONS.md)).
 - One process on one machine. Claims are independent, so a file could be split over several machines.
-- The web server has no login and only answers the computer it runs on.
+- The web server has no login and only answers the computer it runs on. The name typed on the first screen is only shown, not checked.
