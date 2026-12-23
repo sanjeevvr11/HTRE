@@ -49,6 +49,7 @@ public final class ClaimProcessor {
             group.forEach(LineResult::noTableVersion);
             return;
         }
+        group.forEach(result -> result.checkedWith(tables.quarter()));
         ptpChecker.check(group, tables.ptp());
         mueChecker.check(group, tables.mue());
     }

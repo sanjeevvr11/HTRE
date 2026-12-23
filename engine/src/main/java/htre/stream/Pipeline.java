@@ -40,21 +40,33 @@ public final class Pipeline {
     }
 
     public RunCounts run(ClaimReader in, OutputStream out) throws IOException {
+        return run(in, out, RunListener.NONE);
+    }
+
+    public RunCounts run(ClaimReader in, OutputStream out, RunListener listener) throws IOException {
         RunCounts total = new RunCounts();
         Queue<Future<Batch>> inProgress = new ArrayDeque<>();
         ExecutorService workers = Executors.newFixedThreadPool(threads);
         try {
+            listener.beforeRead(total);
             for (ClaimChunk next = in.next(); next != null; next = in.next()) {
                 ClaimChunk chunk = next;
                 total.linesIn += chunk.rows();
                 inProgress.add(workers.submit(() -> check(chunk)));
-                if (inProgress.size() == threads * CHUNKS_PER_THREAD) {
+                while (inProgress.size() == threads * CHUNKS_PER_THREAD
+                        || (!inProgress.isEmpty() && inProgress.peek().isDone())) {
                     write(inProgress.remove(), out, total);
+                    listener.afterWrite(total);
                 }
+                listener.beforeRead(total);
             }
             while (!inProgress.isEmpty()) {
                 write(inProgress.remove(), out, total);
+                listener.afterWrite(total);
             }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IOException("the run was interrupted", e);
         } finally {
             workers.shutdownNow();
         }

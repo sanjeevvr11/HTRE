@@ -98,6 +98,33 @@ class RunCommandTest {
                 .contains("lines in 3, out 3; PTP edits 1, MUE edits 1, bypassed 0").containsPattern("sha256 [0-9a-f]{64}");
     }
 
+    private int reloadDemo(String... more) {
+        List<String> args = new ArrayList<>(List.of("reload-demo", "--in", input.toString(), "--tables",
+                folder.toString(), "--config", "../config/engine.yaml", "--quarters", "2026Q1", "--load-after", "1"));
+        args.addAll(List.of(more));
+        return htre(args.toArray(String[]::new));
+    }
+
+    @Test
+    void reloadDemoLoadsTheNextQuarterAndChecksTheResults() throws IOException {
+        StringBuilder claims = new StringBuilder(CLAIMS.lines().findFirst().orElseThrow()).append('\n');
+        for (int i = 0; i < 60_000; i++) {
+            claims.append("C%d\t1\tB1\tP1\tPRA\t2026-0%d-01\tX4002\t\t4\t1.00\n".formatted(i, i % 2 == 0 ? 3 : 4));
+        }
+        Files.writeString(input, claims);
+        assertThat(reloadDemo("--rate", "30000")).as(err.toString(UTF_8)).isZero();
+        assertThat(out.toString(UTF_8)).contains("2026Q2 will be loaded").contains(">> loaded 2026Q2")
+                .contains("lines  in 60,000, out 60,000").containsPattern("30,000 lines outside 2026Q2")
+                .containsPattern(" 0 wrong lines");
+    }
+
+    @Test
+    void reloadDemoFailsIfTheClaimsRunOutFirst() {
+        assertThat(reloadDemo()).isEqualTo(1);
+        assertThat(err.toString(UTF_8)).contains("the claims ended before 2026Q2 was loaded");
+        assertThat(reloadDemo("--load", "2026Q1")).isEqualTo(2);
+    }
+
     @Test
     void reportsBadInput() throws IOException {
         assertThat(htre("run", "--in", "x")).isEqualTo(2);

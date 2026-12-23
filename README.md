@@ -67,6 +67,14 @@ engine/build/install/htre/bin/htre bench --in data/claims/claims_1m.tsv
 
 1M lines take about 0.5 s end to end on 4 cloud cores, and 1.2 s on the first run. See [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
+## Hot reload
+
+```bash
+engine/build/install/htre/bin/htre reload-demo --in data/claims/claims_1m.tsv
+```
+
+This streams claims for about 10 s and loads 2027Q1 after 3 s without stopping. Then it compares every line with a run on the old tables and a run on all tables.
+
 ## Accuracy
 
 ```bash

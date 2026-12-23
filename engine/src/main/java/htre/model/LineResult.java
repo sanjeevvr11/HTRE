@@ -17,6 +17,7 @@ public final class LineResult {
     private final Claim claim;
     private final ClaimLine line;
     private final boolean tracing;
+    private Quarter checkedWith;
     private Status status = Status.PASS;
     // Most lines have no edits, so the lists are created on first use.
     private List<Edit> edits = List.of();
@@ -27,6 +28,11 @@ public final class LineResult {
         this.claim = claim;
         this.line = line;
         this.tracing = tracing;
+    }
+
+    /** Notes the version of the tables that this line is checked against. */
+    public void checkedWith(Quarter quarter) {
+        checkedWith = quarter;
     }
 
     public void noTableVersion() {
@@ -66,6 +72,11 @@ public final class LineResult {
 
     public boolean tracing() {
         return tracing;
+    }
+
+    /** The quarter of the tables that were used, or null for {@link Status#NO_TABLE_VERSION}. */
+    public Quarter checkedWith() {
+        return checkedWith;
     }
 
     public Status status() {

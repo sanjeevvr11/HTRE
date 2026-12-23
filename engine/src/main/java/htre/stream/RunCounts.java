@@ -3,10 +3,18 @@ package htre.stream;
 import htre.model.Edit;
 import htre.model.EditType;
 import htre.model.LineResult;
+import htre.model.Quarter;
+import htre.model.TablesKey;
+import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /** What a run did. "In" comes from the input text and "out" from the written results, so a lost line would show. */
 public final class RunCounts {
+
+    private static final Lines ONE_CHECKED = new Lines(1, 0);
+    private static final Lines ONE_WITHOUT_TABLE = new Lines(0, 1);
 
     long claimsIn;
     long linesIn;
@@ -18,6 +26,15 @@ public final class RunCounts {
     private long ptpEdits;
     private long mueEdits;
     private long bypasses;
+    private final Map<TablesKey, Lines> byTables = new TreeMap<>();
+
+    /** Lines whose date of service falls in one quarter. */
+    public record Lines(long checked, long withoutTable) {
+
+        private Lines plus(Lines other) {
+            return new Lines(checked + other.checked, withoutTable + other.withoutTable);
+        }
+    }
 
     /** Counts the finished results of one claim. */
     void addClaim(List<LineResult> results) {
@@ -25,6 +42,7 @@ public final class RunCounts {
         for (LineResult result : results) {
             linesOut++;
             bypasses += result.bypasses();
+            countTables(result);
             switch (result.status()) {
                 case PASS -> linesPassed++;
                 case EDIT -> linesWithEdits++;
@@ -40,6 +58,13 @@ public final class RunCounts {
         }
     }
 
+    private void countTables(LineResult result) {
+        boolean checked = result.checkedWith() != null;
+        Quarter quarter = checked ? result.checkedWith() : Quarter.of(LocalDate.ofEpochDay(result.line().dosDay()));
+        byTables.merge(new TablesKey(quarter, result.claim().type()), checked ? ONE_CHECKED : ONE_WITHOUT_TABLE,
+                Lines::plus);
+    }
+
     void add(RunCounts other) {
         claimsIn += other.claimsIn;
         linesIn += other.linesIn;
@@ -51,6 +76,12 @@ public final class RunCounts {
         ptpEdits += other.ptpEdits;
         mueEdits += other.mueEdits;
         bypasses += other.bypasses;
+        other.byTables.forEach((key, lines) -> byTables.merge(key, lines, Lines::plus));
+    }
+
+    /** Lines per claim type and quarter of the date of service. This is a copy. */
+    public Map<TablesKey, Lines> byTables() {
+        return new TreeMap<>(byTables);
     }
 
     public boolean balanced() {

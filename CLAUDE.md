@@ -51,13 +51,13 @@ Mention a Windows (PowerShell/WSL) alternative wherever a command differs.
   The commit author is Dhanyashree (chat, 2026-12-23): in the cloud, pass `--author` on each commit.
   Otherwise the git identity is whatever the machine already has configured.
   **Never** run `git config user.*`, never change the remote, never force-push, never rewrite history.
-- **Commit and push after every logical change.** One change = one commit (a parser, a test file, a bug fix, a doc).
-  Small, real commits are good. **Never** make empty, cosmetic-only or fake commits just to raise the count.
+- **One commit per phase** (changed by chat, 2026-12-23): build the phase completely, then commit and push it once.
+  While a phase is in progress, keep a backup of unpushed work outside the container. **Never** make empty, cosmetic-only or fake commits.
 - Commit message format (Conventional Commits):
   `feat(engine): add PTP lookup with effective/deletion date check`
   Types: `feat`, `fix`, `test`, `perf`, `refactor`, `docs`, `chore`, `build`.
 - **Hackathon rules call for a private repo.** It was public on 2026-12-23, and I approved pushing anyway (chat). Never change its visibility, add collaborators, or publish or paste the code anywhere else.
-- Push to `origin main` after each commit (`git push origin main`). If a push fails (auth, conflict), stop and tell me. Don't work around it.
+- Push to `origin main` when a phase is committed (`git push origin main`). If a push fails (auth, conflict), stop and tell me. Don't work around it.
 - **Never commit**: anything under `data/raw/`, `data/processed/` or `data/tables/`, CMS zip/txt files, `.env`, API keys,
   build outputs, or large generated claim files. Keep `.gitignore` up to date.
   (The CMS PTP files include AMA CPT content under a click-through license, so we link to them and don't redistribute them.)
@@ -404,5 +404,6 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **4 and 5, done** (2026-12-23), except the benchmark run on my laptop. Reports: `docs/phases/PHASE-4.md`, `docs/phases/PHASE-5.md`
-- Waiting for: my approval to start Phases 6 and 7
+- Phase: **6 done, 7 in progress** (approved together, 2026-12-23)
+- Last report: `docs/phases/PHASE-6.md`
+- Open: the benchmark run on my laptop (`htre bench`, see `docs/BENCHMARK.md`)
