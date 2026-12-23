@@ -147,7 +147,7 @@ def htre(*args: object) -> None:
 
 
 def run_engine(claims: Path, out: Path, *options: object) -> list[dict]:
-    htre("run", "--in", claims, "--out", out, "--trace", *options)
+    htre("run", "--in", claims, "--out", out, "--trace", "--no-rules", *options)
     return _read(out)
 
 

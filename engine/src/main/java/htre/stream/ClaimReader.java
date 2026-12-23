@@ -2,6 +2,7 @@ package htre.stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
+import htre.model.Claim;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
 import java.io.IOException;
@@ -9,6 +10,7 @@ import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
+import java.util.List;
 
 /**
  * Cuts the tab-separated claim files that tools/gen_claims.py writes into chunks of whole claims. Only this part must
@@ -51,6 +53,12 @@ public final class ClaimReader implements Closeable {
         }
         pending = Arrays.copyOfRange(block, Math.min(end + 1, block.length), block.length);
         return line.toString(UTF_8).stripTrailing();
+    }
+
+    /** Reads and parses the next claims, for callers that do not need the {@link Pipeline}. Empty at the end. */
+    public List<Claim> nextClaims() throws IOException {
+        ClaimChunk chunk = next();
+        return chunk == null ? List.of() : ClaimParser.parse(chunk);
     }
 
     /** @return the next chunk, or null at the end of the file. Its claims are never continued in another chunk */

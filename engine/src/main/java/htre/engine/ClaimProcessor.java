@@ -17,6 +17,7 @@ public final class ClaimProcessor {
 
     private final PtpChecker ptpChecker;
     private final MueChecker mueChecker = new MueChecker();
+    private final CustomRuleChecker customRuleChecker = new CustomRuleChecker();
     private final boolean tracing;
 
     private record ProviderAndDate(String providerId, int dosDay) {
@@ -30,7 +31,7 @@ public final class ClaimProcessor {
     }
 
     /**
-     * @param registry the tables for the whole claim. Passing it in keeps a claim on one set of versions
+     * @param registry the tables and custom rules for the whole claim. Passing it in keeps a claim on one set of versions
      * @return one result per line, in line order
      */
     public List<LineResult> process(Claim claim, VersionRegistry registry) {
@@ -40,6 +41,7 @@ public final class ClaimProcessor {
         }
         for (List<LineResult> group : groups(results)) {
             check(group, registry.find(claim.type(), group.getFirst().line().dosDay()));
+            customRuleChecker.check(group, registry.customRules());
         }
         return results;
     }

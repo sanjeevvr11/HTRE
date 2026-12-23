@@ -14,7 +14,7 @@ import java.util.List;
  * @param threads worker threads, already resolved to at least 1
  */
 public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int threads, PtpSettings ptp,
-        NcciModifiers modifiers) {
+        NcciModifiers modifiers, Path rulesDir, OllamaSettings ollama) {
 
     public static final Path DEFAULT_FILE = Path.of("config", "engine.yaml");
     private static final String MODIFIERS_FILE = "ncci_modifiers.yaml";
@@ -34,7 +34,9 @@ public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int th
                 List.copyOf(quarters),
                 threads == 0 ? Runtime.getRuntime().availableProcessors() : threads,
                 ptp(required(root, "ptp", file), file),
-                modifiers(file.resolveSibling(MODIFIERS_FILE)));
+                modifiers(file.resolveSibling(MODIFIERS_FILE)),
+                Path.of(required(root, "rules_dir", file).asText()),
+                ollama(required(root, "ollama", file), file));
     }
 
     private static PtpSettings ptp(JsonNode ptp, Path file) throws IOException {
@@ -47,6 +49,15 @@ public record EngineConfig(Path tablesDir, List<Quarter> preloadQuarters, int th
                 flag(ptp, "deletion_date_inclusive", file),
                 flag(ptp, "same_anatomic_modifier_blocks_bypass", file),
                 flag(ptp, "ignore_59_x_on_em", file));
+    }
+
+    private static OllamaSettings ollama(JsonNode ollama, Path file) throws IOException {
+        int timeout = required(ollama, "timeout_seconds", file).asInt();
+        if (timeout < 1) {
+            throw new IOException(file + ": timeout_seconds must be 1 or more");
+        }
+        return new OllamaSettings(required(ollama, "url", file).asText(), required(ollama, "model", file).asText(),
+                timeout);
     }
 
     private static NcciModifiers modifiers(Path file) throws IOException {

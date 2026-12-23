@@ -1,5 +1,7 @@
 package htre.store;
 
+import htre.rules.CompiledRule;
+import java.util.List;
 import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Supplier;
 
@@ -20,5 +22,10 @@ public final class RegistryHolder implements Supplier<VersionRegistry> {
     /** Adds table sets, or replaces the ones with the same claim type and quarter, all in one step. */
     public VersionRegistry add(TableSet... added) {
         return current.updateAndGet(registry -> registry.with(added));
+    }
+
+    /** Replaces the custom rules in one step. The tables stay as they are. */
+    public VersionRegistry setCustomRules(List<CompiledRule> rules) {
+        return current.updateAndGet(registry -> registry.withCustomRules(rules));
     }
 }

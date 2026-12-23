@@ -5,6 +5,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.core.util.MinimalPrettyPrinter;
 import htre.model.Edit;
 import htre.model.LineResult;
+import htre.model.TableVersion;
 import htre.model.TraceEntry;
 import java.io.ByteArrayOutputStream;
 import java.io.Closeable;
@@ -33,7 +34,7 @@ final class ResultWriter implements Closeable {
             json.writeStartObject();
             json.writeStringField("edit_type", edit.type().name());
             json.writeStringField("rule_id", edit.ruleId());
-            json.writeStringField("table_version", edit.version().toString());
+            writeVersion(edit.version());
             json.writeStringField("detail", edit.detail());
             if (edit.groupId() != null) {
                 json.writeStringField("group_id", edit.groupId());
@@ -46,7 +47,7 @@ final class ResultWriter implements Closeable {
             for (TraceEntry entry : result.trace()) {
                 json.writeStartObject();
                 json.writeStringField("rule_id", entry.ruleId());
-                json.writeStringField("table_version", entry.version().toString());
+                writeVersion(entry.version());
                 json.writeStringField("outcome", entry.outcome().name());
                 json.writeStringField("reason", entry.reason());
                 json.writeEndObject();
@@ -54,6 +55,11 @@ final class ResultWriter implements Closeable {
             json.writeEndArray();
         }
         json.writeEndObject();
+    }
+
+    /** Custom rules do not come from a table. Their version is part of the rule ID. */
+    private void writeVersion(TableVersion version) throws IOException {
+        json.writeStringField("table_version", version == null ? null : version.toString());
     }
 
     /** Everything written so far. Every object, also the last, ends with a newline. */

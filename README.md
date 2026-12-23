@@ -75,6 +75,17 @@ engine/build/install/htre/bin/htre reload-demo --in data/claims/claims_1m.tsv
 
 This streams claims for about 10 s and loads 2027Q1 after 3 s without stopping. Then it compares every line with a run on the old tables and a run on all tables.
 
+## Custom rules
+
+```bash
+engine/build/install/htre/bin/htre rules draft "deny 97140 with 97530 unless modifier 59 from April 1, 2026"
+engine/build/install/htre/bin/htre rules check
+engine/build/install/htre/bin/htre rules simulate R-101 --in data/claims/claims_small.tsv
+engine/build/install/htre/bin/htre rules publish R-101
+```
+
+A published rule runs in every `htre run`, unless you add `--no-rules`. The format and all commands are in [docs/RULES.md](docs/RULES.md).
+
 ## Accuracy
 
 ```bash

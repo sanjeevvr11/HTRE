@@ -3,6 +3,8 @@ package htre.cli;
 import htre.config.EngineConfig;
 import htre.engine.ClaimProcessor;
 import htre.model.Quarter;
+import htre.rules.CompiledRule;
+import htre.rules.RuleStore;
 import htre.store.TableLoader;
 import htre.store.VersionRegistry;
 import htre.stream.ClaimReader;
@@ -25,6 +27,7 @@ final class RunCommand {
     static final String USAGE = """
               run --in FILE --out FILE [--trace]        check a claim file, write one JSON result per line
                   [--quarters 2026Q1,2026Q2] [--threads N] [--tables DIR] [--config FILE]
+                  [--rules DIR | --no-rules]            use the active custom rules in DIR, or none
             """;
 
     private final PrintStream out;
@@ -36,7 +39,11 @@ final class RunCommand {
     /** @param args what follows "run" */
     void run(List<String> args) throws IOException {
         Options options = Options.parse(args,
-                Set.of("--in", "--out", "--quarters", "--threads", "--tables", "--config"), Set.of("--trace"));
+                Set.of("--in", "--out", "--quarters", "--threads", "--tables", "--rules", "--config"),
+                Set.of("--trace", "--no-rules"));
+        if (options.has("--rules") && options.has("--no-rules")) {
+            throw new UsageException("--rules and --no-rules exclude each other");
+        }
         Path input = options.required("--in");
         Path output = options.required("--out");
         EngineConfig config = options.config();
@@ -46,8 +53,13 @@ final class RunCommand {
         try (ClaimReader reader = new ClaimReader(input)) {
             long start = System.nanoTime();
             Snapshots snapshots = new Snapshots(options.path("--tables", config.tablesDir()));
-            VersionRegistry registry = new TableLoader(snapshots).loadAll(quarters);
+            List<CompiledRule> rules = options.has("--no-rules") ? List.of()
+                    : new RuleStore(options.path("--rules", config.rulesDir())).compileActive();
+            VersionRegistry registry = new TableLoader(snapshots).loadAll(quarters).withCustomRules(rules);
             line("%d tables loaded in %.1f s: %s", registry.all().size() * 2, seconds(start), quarters);
+            if (!rules.isEmpty()) {
+                line("custom rules: %s", rules.stream().map(CompiledRule::ruleId).toList());
+            }
 
             start = System.nanoTime();
             Pipeline pipeline = new Pipeline(new ClaimProcessor(config, options.has("--trace")), () -> registry,
@@ -68,8 +80,8 @@ final class RunCommand {
         line("lines  in %,d, out %,d", counts.linesIn(), counts.linesOut());
         line("  PASS %,d, EDIT %,d, NO_TABLE_VERSION %,d", counts.linesPassed(), counts.linesWithEdits(),
                 counts.linesWithoutTable());
-        line("edits: PTP %,d, MUE %,d; PTP edits bypassed by a modifier: %,d", counts.ptpEdits(), counts.mueEdits(),
-                counts.bypasses());
+        line("edits: PTP %,d, MUE %,d, CUSTOM %,d; PTP edits bypassed by a modifier: %,d", counts.ptpEdits(),
+                counts.mueEdits(), counts.customEdits(), counts.bypasses());
         line("read, checked and written in %.2f s on %d threads", seconds, threads);
     }
 

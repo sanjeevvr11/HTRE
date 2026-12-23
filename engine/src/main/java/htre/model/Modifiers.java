@@ -40,6 +40,17 @@ public final class Modifiers {
         return first * 36 + second + 1;
     }
 
+    /** The opposite of {@link #parse}. */
+    public static String format(long packed) {
+        StringBuilder text = new StringBuilder();
+        for (int i = 0; i < MAX && at(packed, i) != 0; i++) {
+            int modifier = at(packed, i) - 1;
+            text.append(i == 0 ? "" : ",").append(Character.toUpperCase(Character.forDigit(modifier / 36, 36)))
+                    .append(Character.toUpperCase(Character.forDigit(modifier % 36, 36)));
+        }
+        return text.toString();
+    }
+
     /** The modifier at a position from 0 to 3, or 0 if there is none. */
     public static int at(long packed, int position) {
         return (int) (packed >>> (position * BITS)) & 0xFFFF;

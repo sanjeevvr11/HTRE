@@ -92,8 +92,8 @@ public final class Pipeline {
     /** Parses a whole file into memory, one list per chunk, for {@link #checkOnly}. */
     public static List<List<Claim>> readAll(ClaimReader in) throws IOException {
         List<List<Claim>> chunks = new ArrayList<>();
-        for (ClaimChunk chunk = in.next(); chunk != null; chunk = in.next()) {
-            chunks.add(ClaimParser.parse(chunk));
+        for (List<Claim> claims = in.nextClaims(); !claims.isEmpty(); claims = in.nextClaims()) {
+            chunks.add(claims);
         }
         return chunks;
     }

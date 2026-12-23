@@ -1,6 +1,7 @@
 package htre.store;
 
 import htre.model.ClaimType;
+import htre.rules.CompiledRule;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -10,20 +11,23 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * Every loaded table version, side by side. Immutable: {@link #with} returns a new registry, so a claim that holds
- * one keeps seeing the same tables.
+ * Every loaded table version, side by side, and the active custom rules. Immutable: {@link #with} returns a new
+ * registry, so a claim that holds one keeps seeing the same tables and rules.
  */
 public final class VersionRegistry {
 
-    private static final VersionRegistry EMPTY = new VersionRegistry(List.of());
+    private static final VersionRegistry EMPTY = new VersionRegistry(List.of(), List.of());
 
     /** Per claim type, table sets by the first day of their quarter. */
     private final Map<ClaimType, TreeMap<Integer, Entry>> versions = new EnumMap<>(ClaimType.class);
 
+    private final List<CompiledRule> customRules;
+
     private record Entry(TableSet tables, int lastDay) {
     }
 
-    private VersionRegistry(Collection<TableSet> tableSets) {
+    private VersionRegistry(Collection<TableSet> tableSets, List<CompiledRule> customRules) {
+        this.customRules = List.copyOf(customRules);
         for (ClaimType claimType : ClaimType.values()) {
             versions.put(claimType, new TreeMap<>());
         }
@@ -42,7 +46,16 @@ public final class VersionRegistry {
     public VersionRegistry with(TableSet... added) {
         List<TableSet> all = new ArrayList<>(all());
         all.addAll(List.of(added));
-        return new VersionRegistry(all);
+        return new VersionRegistry(all, customRules);
+    }
+
+    /** A copy with the same tables and these custom rules instead of the current ones. */
+    public VersionRegistry withCustomRules(List<CompiledRule> rules) {
+        return new VersionRegistry(all(), rules);
+    }
+
+    public List<CompiledRule> customRules() {
+        return customRules;
     }
 
     /**

@@ -14,3 +14,12 @@ ptp:
   same_anatomic_modifier_blocks_bypass: true
   # A-08: ignore 59, XE, XP, XS and XU on E&M codes and 77427.
   ignore_59_x_on_em: true
+
+# Custom rules: one file per rule, with all its versions.
+rules_dir: data/rules
+
+# Local model that drafts rules from plain language. Without it, a template parser takes over.
+ollama:
+  url: http://localhost:11434
+  model: qwen2.5:7b-instruct
+  timeout_seconds: 60

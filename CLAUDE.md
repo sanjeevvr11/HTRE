@@ -191,7 +191,7 @@ paid_amount (decimal, for impact $)
 ### 3.5 Output per line
 ```
 claim_id, line_no, result (PASS | EDIT | NO_TABLE_VERSION),
-edits: [{ edit_type (PTP|MUE|CUSTOM), rule_id, table_version, detail, group_id? }],
+edits: [{ edit_type (PTP|MUE|CUSTOM), rule_id, table_version (null for CUSTOM), detail, group_id? }],
 trace (optional/debug): checked rules, bypassed rules + reason
 ```
 `rule_id` formats: `PTP:<col1>:<col2>`, `MUE:<hcpcs>`, `CUSTOM:<rule_id>@v<version>`.
@@ -273,6 +273,7 @@ htre/
 ├─ docs/
 │  ├─ ASSUMPTIONS.md
 │  ├─ DATA.md
+│  ├─ RULES.md                 # custom rule format and commands
 │  ├─ ARCHITECTURE.md
 │  ├─ ACCURACY.md
 │  ├─ BENCHMARK.md
@@ -404,6 +405,6 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **6 done, 7 in progress** (approved together, 2026-12-23)
-- Last report: `docs/phases/PHASE-6.md`
-- Open: the benchmark run on my laptop (`htre bench`, see `docs/BENCHMARK.md`)
+- Phase: **6 and 7, done**, waiting for approval to start 8 and 9
+- Last report: `docs/phases/PHASE-7.md`
+- Open: the benchmark run on my laptop (`htre bench`, see `docs/BENCHMARK.md`), and a test of the rule editor with a real Ollama model

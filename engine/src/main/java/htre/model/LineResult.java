@@ -44,7 +44,9 @@ public final class LineResult {
             edits = new ArrayList<>(2);
         }
         edits.add(edit);
-        status = Status.EDIT;
+        if (status == Status.PASS) {
+            status = Status.EDIT; // A custom edit must not hide that the CMS tables were missing (A-12).
+        }
         if (tracing) {
             trace(edit.ruleId(), edit.version(), TraceEntry.Outcome.FIRED, edit.detail());
         }

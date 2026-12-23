@@ -108,6 +108,18 @@ This changes the original rule in CLAUDE.md, which was `dos < deletion_date`.
 - **Reason:** the engine reports flags, not payments, so no line is removed before the next check. This also keeps the result independent
   of the order of the checks.
 
+## A-12: custom rules next to the CMS checks
+
+The problem statement does not define these points, so they are our choices.
+
+- **Independent checks:** a custom rule sees every line as billed, whatever the PTP and MUE checks found. All matching rules fire.
+- **Missing tables:** custom rules also run on a line whose quarter is not loaded. The line keeps the result `NO_TABLE_VERSION`, so a custom edit never
+  hides that the CMS checks did not run.
+- **DENY and FLAG** are recommendations in the `detail` text. The result is `EDIT` in both cases, because the engine does not decide payment.
+- **"Together with another code"** (`with_hcpcs_in`) means another line with the same claim, provider and date of service, as in A-01.
+- **"Unless modifier 59"** looks at the line that the rule would hit, not at the other line of the pair.
+- **`table_version` is null** for custom edits. Their version is in the rule ID, such as `CUSTOM:R-101@v2`.
+
 [faq]: https://www.cms.gov/medicare/coding-billing/national-correct-coding-initiative-ncci-edits/medicare-ncci-faq-library
 [ch1]: https://www.cms.gov/files/document/01-chapter1-ncci-medicare-policy-manual-2026-final.pdf
 [m59]: https://www.cms.gov/files/document/mln1783722-proper-use-modifiers-59-xe-xp-xs-xu.pdf

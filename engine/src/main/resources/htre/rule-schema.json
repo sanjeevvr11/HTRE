@@ -1,0 +1,24 @@
+{
+  "type": "object",
+  "properties": {
+    "when": {
+      "type": "object",
+      "properties": {
+        "hcpcs_in": {"type": "array", "items": {"type": "string"}},
+        "with_hcpcs_in": {"type": "array", "items": {"type": "string"}},
+        "units_gt": {"type": "integer"},
+        "units_lt": {"type": "integer"},
+        "modifiers_any": {"type": "array", "items": {"type": "string"}},
+        "modifiers_none": {"type": "array", "items": {"type": "string"}},
+        "claim_type": {"type": "string", "enum": ["PRA", "OPH"]},
+        "dos_from": {"type": "string"},
+        "dos_to": {"type": "string"}
+      },
+      "additionalProperties": false
+    },
+    "action": {"type": "string", "enum": ["FLAG", "DENY"]},
+    "message": {"type": "string"}
+  },
+  "required": ["when", "action", "message"],
+  "additionalProperties": false
+}

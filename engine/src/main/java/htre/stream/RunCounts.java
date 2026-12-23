@@ -1,7 +1,6 @@
 package htre.stream;
 
 import htre.model.Edit;
-import htre.model.EditType;
 import htre.model.LineResult;
 import htre.model.Quarter;
 import htre.model.TablesKey;
@@ -25,6 +24,7 @@ public final class RunCounts {
     private long linesWithoutTable;
     private long ptpEdits;
     private long mueEdits;
+    private long customEdits;
     private long bypasses;
     private final Map<TablesKey, Lines> byTables = new TreeMap<>();
 
@@ -49,10 +49,10 @@ public final class RunCounts {
                 case NO_TABLE_VERSION -> linesWithoutTable++;
             }
             for (Edit edit : result.edits()) {
-                if (edit.type() == EditType.PTP) {
-                    ptpEdits++;
-                } else {
-                    mueEdits++;
+                switch (edit.type()) {
+                    case PTP -> ptpEdits++;
+                    case MUE -> mueEdits++;
+                    case CUSTOM -> customEdits++;
                 }
             }
         }
@@ -75,6 +75,7 @@ public final class RunCounts {
         linesWithoutTable += other.linesWithoutTable;
         ptpEdits += other.ptpEdits;
         mueEdits += other.mueEdits;
+        customEdits += other.customEdits;
         bypasses += other.bypasses;
         other.byTables.forEach((key, lines) -> byTables.merge(key, lines, Lines::plus));
     }
@@ -122,6 +123,10 @@ public final class RunCounts {
 
     public long mueEdits() {
         return mueEdits;
+    }
+
+    public long customEdits() {
+        return customEdits;
     }
 
     public long bypasses() {
