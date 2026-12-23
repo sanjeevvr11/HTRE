@@ -397,5 +397,5 @@ Single page served by Javalin, four tabs:
 - [ ] README reproducible end to end; AI use disclosed; assumptions and data transformations documented
 
 ## 9. Current status
-- Phase: **0, done** (2026-12-23). Report: `docs/phases/PHASE-0.md`
-- Waiting for: my approval to start Phase 1
+- Phase: **1, done** (2026-12-23). Report: `docs/phases/PHASE-1.md`
+- Waiting for: my approval to start Phase 2
