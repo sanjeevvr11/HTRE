@@ -55,9 +55,7 @@ public final class ClaimProcessor {
 
     /** Splits the lines by provider and date of service. Nearly every claim is a single group. */
     private static Collection<List<LineResult>> groups(List<LineResult> results) {
-        ClaimLine first = results.getFirst().line();
-        if (results.stream().allMatch(r -> r.line().dosDay() == first.dosDay()
-                && r.line().providerId().equals(first.providerId()))) {
+        if (isOneGroup(results)) {
             return List.of(results);
         }
         Map<ProviderAndDate, List<LineResult>> groups = new LinkedHashMap<>();
@@ -66,5 +64,16 @@ public final class ClaimProcessor {
                     key -> new ArrayList<>()).add(result);
         }
         return groups.values();
+    }
+
+    private static boolean isOneGroup(List<LineResult> results) {
+        ClaimLine first = results.getFirst().line();
+        for (LineResult result : results) {
+            ClaimLine line = result.line();
+            if (line.dosDay() != first.dosDay() || !line.providerId().equals(first.providerId())) {
+                return false;
+            }
+        }
+        return true;
     }
 }
