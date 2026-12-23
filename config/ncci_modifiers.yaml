@@ -1,0 +1,6 @@
+# Modifiers that can bypass a PTP edit whose modifier indicator is 1.
+# Source: Medicare NCCI Policy Manual 2026, Chapter I, and the Medicare NCCI FAQ library.
+anatomic: [E1, E2, E3, E4, FA, F1, F2, F3, F4, F5, F6, F7, F8, F9,
+           TA, T1, T2, T3, T4, T5, T6, T7, T8, T9, LT, RT, LC, LD, RC, LM, RI]
+global_surgery: ["24", "25", "57", "58", "78", "79"]
+other: ["27", "59", "91", XE, XS, XP, XU]
