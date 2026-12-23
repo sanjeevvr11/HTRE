@@ -6,6 +6,7 @@
   Each such commit has a `Co-Authored-By: Claude` line, whoever is named as its author.
 - **Claude Design made the look of the web page.** The team edited the design there, and Claude Code built the page from it.
 - **Claude (Claude Code) drafted the pitch deck and its speaker notes,** and the team edited them.
+- **ChatGPT reviewed the slides** and suggested changes. The team decides which ones to use.
 - **The team** provided the brief in [CLAUDE.md](../CLAUDE.md), made the decisions about scope, data and process, approved each pair of phases, and ran the build, tests and
   benchmark on its own laptop.
 - **The answer key also comes from AI.** `tools/oracle.py` was written by Claude in a separate session that got only the written rules and did not open the
